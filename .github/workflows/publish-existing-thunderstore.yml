@@ -1,0 +1,73 @@
+name: Publish existing release to Thunderstore
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Game directory under projects
+        required: true
+        default: Boneworks
+      project:
+        description: Project directory and released DLL name
+        required: true
+        default: FrameFix
+      tag:
+        description: Existing GitHub release tag
+        required: true
+        default: BoneworksFrameFix_v1.0.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thunderstore-${{ inputs.game }}-${{ inputs.project }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    environment: Release
+    env:
+      GAME: ${{ inputs.game }}
+      PROJECT: ${{ inputs.project }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate inputs
+        shell: pwsh
+        run: |
+          if ($env:GAME -notmatch '^[A-Za-z0-9]+$' -or $env:PROJECT -notmatch '^[A-Za-z0-9]+$') {
+            throw 'Game and project must be directory names containing only letters and digits.'
+          }
+          if ($env:TAG -notmatch '^[A-Za-z0-9_]+_v(\d+\.\d+\.\d+)$') {
+            throw 'Tag must identify a stable versioned release.'
+          }
+          "VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+          if (!(Test-Path "projects/$env:GAME/$env:PROJECT/thunderstore/thunderstore.toml")) {
+            throw 'Project has no Thunderstore configuration.'
+          }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          path: released-source
+      - name: Download published DLL and use its release documentation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $projectDir = "projects/$env:GAME/$env:PROJECT"
+          $releaseDir = "$projectDir/bin/Release"
+          New-Item -ItemType Directory -Force $releaseDir | Out-Null
+          gh release download "$env:TAG" --repo "$env:GITHUB_REPOSITORY" --pattern "$env:PROJECT.dll" --dir "$releaseDir"
+          if ($LASTEXITCODE -ne 0) { throw 'Release DLL download failed.' }
+          $version = [Reflection.AssemblyName]::GetAssemblyName("$PWD/$releaseDir/$env:PROJECT.dll").Version
+          if ("$($version.Major).$($version.Minor).$($version.Build)" -ne $env:VERSION) {
+            throw 'Released DLL version does not match the requested tag.'
+          }
+          Copy-Item "released-source/$projectDir/README.md", "released-source/$projectDir/CHANGELOG.md" $projectDir
+      - name: Install Thunderstore CLI
+        run: dotnet tool install -g tcli --version 0.2.3
+      - name: Publish existing release
+        env:
+          TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_API_TOKEN }}
+        run: node ./scripts/release-to-thunderstore.mjs "$env:GAME" "$env:PROJECT" "$env:VERSION"

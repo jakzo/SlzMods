@@ -1,0 +1,25 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+namespace = "jakzo"
+name = "BoneworksFrameFix"
+versionNumber = "1.0.0"
+description = "Makes movement and speedrun mechanics more consistent during frame drops and at different refresh rates."
+websiteUrl = "https://github.com/jakzo/SlzMods/tree/main/projects/Boneworks/FrameFix"
+containsNsfwContent = false
+
+[package.dependencies]
+LavaGang-MelonLoader = "0.5.7"
+
+[build]
+icon = "./icon.png"
+readme = "./generated-README.md"
+outdir = "./build"
+
+[publish]
+repository = "https://thunderstore.io"
+communities = [ "boneworks" ]
+
+[publish.categories]
+boneworks = [ "code-mods" ]

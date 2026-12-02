@@ -63,19 +63,12 @@ internal static class ReportWriter {
         "unityBinaryProfilerRequested=" +
         result.Options.EnableUnityBinaryProfiler
     );
+    text.AppendLine("monoGcEventsEnabled=" + result.Options.EnableMonoGcEvents);
     text.AppendLine(
-        "monoGcEventsEnabled=" + result.Options.EnableMonoGcEvents
+        "targetedDiagnosticsEnabled=" + result.Options.EnableTargetedDiagnostics
     );
-    text.AppendLine(
-        "targetedDiagnosticsEnabled=" +
-        result.Options.EnableTargetedDiagnostics
-    );
-    text.AppendLine(
-        "poseHistoryEnabled=" + result.Options.EnablePoseHistory
-    );
-    text.AppendLine(
-        "poseHistoryStatus=" + result.PoseHistory.Status
-    );
+    text.AppendLine("poseHistoryEnabled=" + result.Options.EnablePoseHistory);
+    text.AppendLine("poseHistoryStatus=" + result.PoseHistory.Status);
     text.AppendLine(
         "poseHistoryRequestedHz=" + result.PoseHistory.RequestedSampleRate
     );
@@ -103,23 +96,22 @@ internal static class ReportWriter {
         "poseHistoryFixedSamplesDropped=" +
         result.PoseHistory.FixedSamplesDropped
     );
+    text.AppendLine("poseHistoryQueryErrors=" + result.PoseHistory.QueryErrors);
     text.AppendLine(
-        "poseHistoryQueryErrors=" + result.PoseHistory.QueryErrors
+        "poseHistoryScheduleOverruns=" + result.PoseHistory.ScheduleOverruns
     );
     text.AppendLine(
-        "poseHistoryScheduleOverruns=" +
-        result.PoseHistory.ScheduleOverruns
-    );
-    text.AppendLine(
-        "poseHistoryAverageQueryUs=" + Format(
+        "poseHistoryAverageQueryUs=" +
+        Format(
             result.PoseHistory.QueryCount == 0
                 ? 0.0
                 : result.PoseHistory.QueryTicks * 1000000.0 /
-                  Stopwatch.Frequency / result.PoseHistory.QueryCount
+                    Stopwatch.Frequency / result.PoseHistory.QueryCount
         )
     );
     text.AppendLine(
-        "poseHistoryMaximumQueryUs=" + Format(
+        "poseHistoryMaximumQueryUs=" +
+        Format(
             result.PoseHistory.MaximumQueryTicks * 1000000.0 /
             Stopwatch.Frequency
         )
@@ -129,66 +121,62 @@ internal static class ReportWriter {
     var beforeHistoryPoseTicks = 0;
     var afterHistoryPoseTicks = 0;
     var unavailablePoseTicks = 0;
-    for (var i = 0;
-         i < result.PoseHistory.ResampledFixedSamples.Length; i++) {
+    for (var i = 0; i < result.PoseHistory.ResampledFixedSamples.Length; i++) {
       switch (result.PoseHistory.ResampledFixedSamples[i].Status) {
-        case PoseBracketStatus.Exact:
-          exactPoseTicks++;
-          break;
-        case PoseBracketStatus.Interpolated:
-          interpolatedPoseTicks++;
-          break;
-        case PoseBracketStatus.BeforeHistory:
-          beforeHistoryPoseTicks++;
-          break;
-        case PoseBracketStatus.AfterHistory:
-          afterHistoryPoseTicks++;
-          break;
-        default:
-          unavailablePoseTicks++;
-          break;
+      case PoseBracketStatus.Exact:
+        exactPoseTicks++;
+        break;
+      case PoseBracketStatus.Interpolated:
+        interpolatedPoseTicks++;
+        break;
+      case PoseBracketStatus.BeforeHistory:
+        beforeHistoryPoseTicks++;
+        break;
+      case PoseBracketStatus.AfterHistory:
+        afterHistoryPoseTicks++;
+        break;
+      default:
+        unavailablePoseTicks++;
+        break;
       }
     }
     text.AppendLine("poseResamplingExactTicks=" + exactPoseTicks);
-    text.AppendLine(
-        "poseResamplingInterpolatedTicks=" + interpolatedPoseTicks
-    );
+    text.AppendLine("poseResamplingInterpolatedTicks=" + interpolatedPoseTicks);
     text.AppendLine(
         "poseResamplingBeforeHistoryTicks=" + beforeHistoryPoseTicks
     );
-    text.AppendLine(
-        "poseResamplingAfterHistoryTicks=" + afterHistoryPoseTicks
-    );
-    text.AppendLine(
-        "poseResamplingUnavailableTicks=" + unavailablePoseTicks
-    );
+    text.AppendLine("poseResamplingAfterHistoryTicks=" + afterHistoryPoseTicks);
+    text.AppendLine("poseResamplingUnavailableTicks=" + unavailablePoseTicks);
     text.AppendLine("indicatorEnabled=" + result.Options.ShowIndicator);
     text.AppendLine("utc=" + DateTime.UtcNow.ToString("O", Invariant));
     text.AppendLine("gameVersion=" + Application.version);
     text.AppendLine("unityVersion=" + Application.unityVersion);
     text.AppendLine("frames=" + result.FrameCount);
     text.AppendLine(
-        "durationMs=" + Format(result.FrameCount == 0
-            ? 0.0
-            : result.Frames[result.FrameCount - 1].ElapsedMs)
-    );
-    text.AppendLine(
-        "averageFrameMs=" + Format(
-            result.FrameCount == 0 ? 0.0 : totalFrameMs / result.FrameCount
+        "durationMs=" +
+        Format(
+            result.FrameCount == 0
+                ? 0.0
+                : result.Frames[result.FrameCount - 1].ElapsedMs
         )
     );
     text.AppendLine(
-        "averageProcessCpuMs=" + Format(
-            result.FrameCount == 0
-                ? 0.0
-                : totalProcessCpuMs / result.FrameCount
+        "averageFrameMs=" +
+        Format(result.FrameCount == 0 ? 0.0 : totalFrameMs / result.FrameCount)
+    );
+    text.AppendLine(
+        "averageProcessCpuMs=" +
+        Format(
+            result.FrameCount == 0 ? 0.0 : totalProcessCpuMs / result.FrameCount
         )
     );
     text.AppendLine("compositorTimingFrames=" + compositorFrames);
     text.AppendLine("cpuSamples=" + result.CpuSampleCount);
     text.AppendLine("cpuSamplingHz=" + result.CpuSamplesPerSecond);
     text.AppendLine("stackAddresses=" + result.StackAddressCount);
-    text.AppendLine("monoGcCallbackInstalled=" + result.MonoGc.CallbackInstalled);
+    text.AppendLine(
+        "monoGcCallbackInstalled=" + result.MonoGc.CallbackInstalled
+    );
     text.AppendLine("monoGcEvents=" + result.MonoGc.EventCount);
     text.AppendLine("monoGcStatus=" + result.MonoGc.Status);
     text.AppendLine(
@@ -200,7 +188,8 @@ internal static class ReportWriter {
         result.TargetedDiagnostics.PhysBodyUnchangedCalls
     );
     text.AppendLine(
-        "physBodyUpdateCollidersMs=" + Format(
+        "physBodyUpdateCollidersMs=" +
+        Format(
             result.TargetedDiagnostics.PhysBodyTicks * 1000.0 /
             Stopwatch.Frequency
         )
@@ -220,12 +209,9 @@ internal static class ReportWriter {
         Format(result.MaximumSuspensionMicroseconds)
     );
     text.AppendLine(
-        "completionWaitHookInstalled=" +
-        result.CompletionWaits.HookInstalled
+        "completionWaitHookInstalled=" + result.CompletionWaits.HookInstalled
     );
-    text.AppendLine(
-        "completionWaits=" + result.CompletionWaits.WaitCount
-    );
+    text.AppendLine("completionWaits=" + result.CompletionWaits.WaitCount);
     var waitSnapshotCount = 0;
     for (var i = 0; i < result.CpuSampleCount; i++) {
       if (result.CpuSamples[i].IsWaitSnapshot)
@@ -246,21 +232,20 @@ internal static class ReportWriter {
     text.AppendLine(
         "graphicsPendingWorkUnityOffset=0x" +
         Math.Max(
-            0, result.Graphics.PendingWorkTargetAddress -
-               result.Graphics.UnityPlayerBaseAddress
-        ).ToString("X")
+                0,
+                result.Graphics.PendingWorkTargetAddress -
+                    result.Graphics.UnityPlayerBaseAddress
+        )
+            .ToString("X")
     );
     text.AppendLine("unityGraphicsDevice=" + result.Graphics.UnityDeviceName);
-    text.AppendLine(
-        "unityGraphicsVendor=" + result.Graphics.UnityDeviceVendor
-    );
+    text.AppendLine("unityGraphicsVendor=" + result.Graphics.UnityDeviceVendor);
     text.AppendLine(
         "unityGraphicsVendorId=0x" +
         result.Graphics.UnityDeviceVendorId.ToString("X")
     );
     text.AppendLine(
-        "unityGraphicsDeviceId=0x" +
-        result.Graphics.UnityDeviceId.ToString("X")
+        "unityGraphicsDeviceId=0x" + result.Graphics.UnityDeviceId.ToString("X")
     );
     text.AppendLine(
         "steamVrGraphicsAdapterLuid=0x" +
@@ -273,13 +258,13 @@ internal static class ReportWriter {
     text.AppendLine(
         "gpuEngineSampleTicks=" + result.Graphics.EngineSampleTicks
     );
-    text.AppendLine(
-        "gpuEngineSamples=" + result.Graphics.EngineSampleCount
-    );
+    text.AppendLine("gpuEngineSamples=" + result.Graphics.EngineSampleCount);
     text.AppendLine(
         "gpuEngineSamplerStatus=" + result.Graphics.EngineSamplerStatus
     );
-    text.AppendLine("il2cppMethodCatalogComplete=" + NativeMethodCatalog.IsComplete);
+    text.AppendLine(
+        "il2cppMethodCatalogComplete=" + NativeMethodCatalog.IsComplete
+    );
     text.AppendLine("il2cppMethodAddresses=" + NativeMethodCatalog.SymbolCount);
     text.AppendLine(
         "il2cppDumperMethodAddresses=" + NativeMethodCatalog.DumperSymbolCount
@@ -287,20 +272,23 @@ internal static class ReportWriter {
     text.AppendLine(
         "unityPlayerPdbLoaded=" + NativePdbSymbolResolver.UnityPlayerLoaded
     );
-    var unityProfilerStatus = result.UnityProfilerPath == null
-        ? "disabled"
+    var unityProfilerStatus = result.UnityProfilerPath == null ? "disabled"
         : File.Exists(result.UnityProfilerPath)
-            ? "unity-profiler.data"
-            : "requested-but-not-produced-by-player";
+        ? "unity-profiler.data"
+        : "requested-but-not-produced-by-player";
     text.AppendLine("unityBinaryProfiler=" + unityProfilerStatus);
-    File.WriteAllText(Path.Combine(result.Directory, "metadata.txt"), text.ToString());
+    File.WriteAllText(
+        Path.Combine(result.Directory, "metadata.txt"), text.ToString()
+    );
   }
 
   private static void WriteFrames(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "frames.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "frames.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "sample,unity_frame,elapsed_ms,frame_ms,process_cpu_ms," +
           "fixed_updates,fixed_update_ms,physics_fixed_update_ms," +
@@ -385,10 +373,12 @@ internal static class ReportWriter {
   }
 
   private static void WritePoseHistory(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "openvr-pose-history.csv"),
-               false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "openvr-pose-history.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.Write("sample,timestamp_us,query_us,head_device_index,");
       writer.Write("left_device_index,right_device_index");
       WritePoseHeader(writer, "head");
@@ -413,10 +403,12 @@ internal static class ReportWriter {
       }
     }
 
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "fixed-tick-poses.csv"),
-               false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "fixed-tick-poses.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.Write(
           "sample,unity_frame,fixed_time_s,realtime_s,timestamp_us," +
           "query_us,head_device_index,left_device_index,right_device_index"
@@ -451,11 +443,12 @@ internal static class ReportWriter {
   }
 
   private static void WriteResampledFixedPoses(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(
-                   result.Directory, "resampled-fixed-tick-poses.csv"
-               ), false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "resampled-fixed-tick-poses.csv"),
+            false, new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.Write(
           "sample,unity_frame,fixed_time_s,simulation_timestamp_us," +
           "target_timestamp_us,delay_ticks,delay_us,query_timestamp_us," +
@@ -486,9 +479,7 @@ internal static class ReportWriter {
         writer.Write(result.PoseHistory.InterpolationDelayTicks);
         Write(
             writer,
-            TicksToMicroseconds(
-                row.SimulationTimestamp - row.TargetTimestamp
-            )
+            TicksToMicroseconds(row.SimulationTimestamp - row.TargetTimestamp)
         );
         Write(writer, TicksToMicroseconds(row.QueryTimestamp));
         Write(
@@ -519,9 +510,7 @@ internal static class ReportWriter {
             TicksToMicroseconds(row.AfterTimestamp - row.BeforeTimestamp)
         );
         Write(writer, row.InterpolationAmount);
-        var rawRow = i < raw.Length
-            ? raw[i].Sample
-            : new PoseHistorySample();
+        var rawRow = i < raw.Length ? raw[i].Sample : new PoseHistorySample();
         Write(writer, PositionDifference(rawRow.Head, row.Head));
         Write(writer, RotationDifferenceDegrees(rawRow.Head, row.Head));
         Write(writer, PositionDifference(rawRow.Left, row.Left));
@@ -536,9 +525,8 @@ internal static class ReportWriter {
     }
   }
 
-  private static double PositionDifference(
-      TrackedPoseValue first, TrackedPoseValue second
-  ) {
+  private static double
+  PositionDifference(TrackedPoseValue first, TrackedPoseValue second) {
     if (!first.IsValid || !second.IsValid)
       return 0.0;
     var x = first.X - second.X;
@@ -547,24 +535,24 @@ internal static class ReportWriter {
     return Math.Sqrt(x * x + y * y + z * z);
   }
 
-  private static double RotationDifferenceDegrees(
-      TrackedPoseValue first, TrackedPoseValue second
-  ) {
+  private static double
+  RotationDifferenceDegrees(TrackedPoseValue first, TrackedPoseValue second) {
     if (!first.IsValid || !second.IsValid)
       return 0.0;
     double dot = Math.Abs(
-        first.Qx * second.Qx + first.Qy * second.Qy +
-        first.Qz * second.Qz + first.Qw * second.Qw
+        first.Qx * second.Qx + first.Qy * second.Qy + first.Qz * second.Qz +
+        first.Qw * second.Qw
     );
     dot = Math.Max(-1.0, Math.Min(1.0, dot));
     return 2.0 * Math.Acos(dot) * 180.0 / Math.PI;
   }
 
   private static void WritePoseHeader(StreamWriter writer, string prefix) {
-    writer.Write("," + prefix + "_valid," + prefix + "_connected," +
-                 prefix + "_tracking_result," + prefix + "_x," +
-                 prefix + "_y," + prefix + "_z," + prefix + "_qx," +
-                 prefix + "_qy," + prefix + "_qz," + prefix + "_qw");
+    writer.Write(
+        "," + prefix + "_valid," + prefix + "_connected," + prefix +
+        "_tracking_result," + prefix + "_x," + prefix + "_y," + prefix + "_z," +
+        prefix + "_qx," + prefix + "_qy," + prefix + "_qz," + prefix + "_qw"
+    );
   }
 
   private static void WritePose(StreamWriter writer, TrackedPoseValue pose) {
@@ -583,22 +571,21 @@ internal static class ReportWriter {
     Write(writer, pose.Qw);
   }
 
-  private static double TicksToMicroseconds(long ticks) =>
-      ticks * 1000000.0 / Stopwatch.Frequency;
+  private static double TicksToMicroseconds(long ticks) => ticks *
+      1000000.0 / Stopwatch.Frequency;
 
   private static void WriteTargetedDiagnostics(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(
-                   result.Directory, "physbody-update-colliders.csv"
-               ), false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "physbody-update-colliders.csv"),
+            false, new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "instance_address,calls,unchanged_output_calls," +
           "unchanged_output_percent,total_ms,average_us"
       );
-      for (var i = 0;
-           i < result.TargetedDiagnostics.PhysBodies.Length;
-           i++) {
+      for (var i = 0; i < result.TargetedDiagnostics.PhysBodies.Length; i++) {
         var row = result.TargetedDiagnostics.PhysBodies[i];
         writer.Write("0x" + row.InstanceAddress.ToString("X"));
         writer.Write(',');
@@ -609,28 +596,25 @@ internal static class ReportWriter {
             writer,
             row.Calls == 0 ? 0.0 : row.UnchangedCalls * 100.0 / row.Calls
         );
+        Write(writer, row.DurationTicks * 1000.0 / Stopwatch.Frequency);
         Write(
             writer,
-            row.DurationTicks * 1000.0 / Stopwatch.Frequency
-        );
-        Write(
-            writer,
-            row.Calls == 0 ? 0.0 :
-                row.DurationTicks * 1000000.0 /
-                Stopwatch.Frequency / row.Calls
+            row.Calls == 0 ? 0.0
+                           : row.DurationTicks * 1000000.0 /
+                    Stopwatch.Frequency / row.Calls
         );
         writer.WriteLine();
       }
     }
 
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "exceptions.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "exceptions.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine("identity,count,condition,stack_trace");
-      for (var i = 0;
-           i < result.TargetedDiagnostics.Exceptions.Length;
-           i++) {
+      for (var i = 0; i < result.TargetedDiagnostics.Exceptions.Length; i++) {
         var row = result.TargetedDiagnostics.Exceptions[i];
         writer.Write("0x" + row.Identity.ToString("X16"));
         writer.Write(',');
@@ -645,10 +629,12 @@ internal static class ReportWriter {
   }
 
   private static void WriteMonoGcEvents(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "mono-gc-events.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "mono-gc-events.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "event_index,elapsed_ms,event,generation,serial,thread_id," +
           "player_loop_phase"
@@ -659,7 +645,7 @@ internal static class ReportWriter {
         Write(
             writer,
             (sample.Timestamp - result.StartTimestamp) * 1000.0 /
-            Stopwatch.Frequency
+                Stopwatch.Frequency
         );
         writer.Write(',');
         WriteCsvString(writer, MonoGcProfiler.EventName(sample.Event));
@@ -678,10 +664,12 @@ internal static class ReportWriter {
 
   private static void WriteStalls(CaptureResult result) {
     const double thresholdMs = 1000.0 / 90.0;
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "stalls.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "stalls.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "sample,unity_frame,elapsed_ms,frame_ms,process_cpu_ms," +
           "fixed_updates,simulation_debt_ms,longest_player_loop_phase," +
@@ -692,15 +680,12 @@ internal static class ReportWriter {
           "physbody_unchanged_collider_calls," +
           "physbody_update_colliders_ms,exception_count"
       );
-      var previousGen0 = result.FrameCount == 0
-          ? 0
-          : result.Frames[0].GcGen0Collections;
-      var previousGen1 = result.FrameCount == 0
-          ? 0
-          : result.Frames[0].GcGen1Collections;
-      var previousGen2 = result.FrameCount == 0
-          ? 0
-          : result.Frames[0].GcGen2Collections;
+      var previousGen0 =
+          result.FrameCount == 0 ? 0 : result.Frames[0].GcGen0Collections;
+      var previousGen1 =
+          result.FrameCount == 0 ? 0 : result.Frames[0].GcGen1Collections;
+      var previousGen2 =
+          result.FrameCount == 0 ? 0 : result.Frames[0].GcGen2Collections;
       var gcIndex = 0;
       for (var frameIndex = 0; frameIndex < result.FrameCount; frameIndex++) {
         var frame = result.Frames[frameIndex];
@@ -709,14 +694,16 @@ internal static class ReportWriter {
         while (gcIndex < result.MonoGc.EventCount) {
           var gc = result.MonoGc.Events[gcIndex];
           var gcMs = (gc.Timestamp - result.StartTimestamp) * 1000.0 /
-                     Stopwatch.Frequency;
+              Stopwatch.Frequency;
           if (gcMs > frame.ElapsedMs)
             break;
           if (gcMs >= frameStartMs) {
             if (frameGcEvents.Length > 0)
               frameGcEvents.Append(';');
             frameGcEvents.Append(MonoGcProfiler.EventName(gc.Event))
-                .Append("(gen").Append(gc.Generation).Append(')');
+                .Append("(gen")
+                .Append(gc.Generation)
+                .Append(')');
           }
           gcIndex++;
         }
@@ -732,12 +719,10 @@ internal static class ReportWriter {
         var longestPhase = PlayerLoopPhase.None;
         var longestPhaseMs = 0.0;
         var phaseOffset = frameIndex * (int)PlayerLoopPhase.Count;
-        for (var phaseIndex = 1;
-             phaseIndex < (int)PlayerLoopPhase.Count;
+        for (var phaseIndex = 1; phaseIndex < (int)PlayerLoopPhase.Count;
              phaseIndex++) {
-          var phaseMs = result.PlayerLoopPhaseMilliseconds[
-              phaseOffset + phaseIndex
-          ];
+          var phaseMs =
+              result.PlayerLoopPhaseMilliseconds[phaseOffset + phaseIndex];
           if (phaseMs <= longestPhaseMs)
             continue;
           longestPhaseMs = phaseMs;
@@ -756,8 +741,9 @@ internal static class ReportWriter {
         WriteCsvString(writer, longestPhase.ToString());
         Write(writer, longestPhaseMs);
         Write(
-            writer, frame.ProfilerUpdateMs + frame.ProfilerFixedUpdateMs +
-                    frame.ProfilerGuiMs + frame.ProfilerCaptureMs
+            writer,
+            frame.ProfilerUpdateMs + frame.ProfilerFixedUpdateMs +
+                frame.ProfilerGuiMs + frame.ProfilerCaptureMs
         );
         writer.Write(',');
         writer.Write(frame.ProfilerGuiHeapDeltaBytes);
@@ -786,18 +772,18 @@ internal static class ReportWriter {
   }
 
   private static void WriteMarkers(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "markers.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "markers.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine("sample,unity_frame,marker,elapsed_ms,sample_count");
       for (var frameIndex = 0; frameIndex < result.FrameCount; frameIndex++) {
         var offset = frameIndex * result.MarkerNames.Length;
-        for (var markerIndex = 0;
-             markerIndex < result.MarkerNames.Length;
+        for (var markerIndex = 0; markerIndex < result.MarkerNames.Length;
              markerIndex++) {
-          var milliseconds =
-              result.MarkerMilliseconds[offset + markerIndex];
+          var milliseconds = result.MarkerMilliseconds[offset + markerIndex];
           var count = result.MarkerSampleCounts[offset + markerIndex];
           if (milliseconds == 0.0 && count == 0)
             continue;
@@ -815,10 +801,12 @@ internal static class ReportWriter {
   }
 
   private static void WritePlayerLoopPhases(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "player-loop-phases.csv"),
-               false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "player-loop-phases.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine("sample,unity_frame,phase,elapsed_ms");
       var phaseCount = (int)PlayerLoopPhase.Count;
       for (var frameIndex = 0; frameIndex < result.FrameCount; frameIndex++) {
@@ -842,10 +830,12 @@ internal static class ReportWriter {
 
   private static void WriteCpuSamples(CaptureResult result) {
     var totals = new Dictionary<string, CpuAggregate>();
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "cpu-samples.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "cpu-samples.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "sample,tick,elapsed_ms,thread_id,thread_role,player_loop_phase," +
           "instruction_pointer," +
@@ -857,7 +847,7 @@ internal static class ReportWriter {
         var sample = result.CpuSamples[i];
         var resolved = NativeMethodCatalog.Resolve(sample.InstructionPointer);
         var elapsed = (sample.Timestamp - result.CpuSamples[0].Timestamp) *
-                      1000.0 / Stopwatch.Frequency;
+            1000.0 / Stopwatch.Frequency;
         var role = sample.IsMainThread ? "Main thread" : "Worker threads";
         writer.Write(i);
         writer.Write(',');
@@ -910,14 +900,12 @@ internal static class ReportWriter {
       }
     }
 
-    using (var csv = new StreamWriter(
-               Path.Combine(result.Directory, "cpu-flamegraph.csv"), false,
-               new UTF8Encoding(false), 65536
-           ))
-    using (var folded = new StreamWriter(
-               Path.Combine(result.Directory, "cpu-flamegraph.folded"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (var csv = new StreamWriter(Path.Combine(result.Directory, "cpu-flamegraph.csv"), false, new UTF8Encoding(false), 65536)) using (
+        var folded = new StreamWriter(
+            Path.Combine(result.Directory, "cpu-flamegraph.folded"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       csv.WriteLine("stack,samples,estimated_thread_state_ms");
       foreach (var aggregate in totals.Values) {
         WriteCsvString(csv, aggregate.Path);
@@ -934,16 +922,18 @@ internal static class ReportWriter {
 
   private static void WriteSampledPhases(CaptureResult result) {
     var phases = AggregateSampledPhases(result);
-    phases.Sort((left, right) =>
-        (right.MainMilliseconds + right.WorkerMilliseconds).CompareTo(
-            left.MainMilliseconds + left.WorkerMilliseconds
-        ));
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "sampled-phases.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
-      writer.WriteLine(
-          "phase,main_thread_ms,aggregate_worker_thread_ms,samples"
+    phases.Sort(
+        (left, right) =>
+            (right.MainMilliseconds + right.WorkerMilliseconds)
+                .CompareTo(left.MainMilliseconds + left.WorkerMilliseconds)
+    );
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "sampled-phases.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
+      writer.WriteLine("phase,main_thread_ms,aggregate_worker_thread_ms,samples"
       );
       foreach (var phase in phases) {
         WriteCsvString(writer, phase.Name);
@@ -973,7 +963,8 @@ internal static class ReportWriter {
           !string.Equals(
               NativeMethodCatalog.Resolve(main.InstructionPointer).Module,
               "ntdll.dll", StringComparison.OrdinalIgnoreCase
-          ) || !workerByTick.TryGetValue(main.Tick, out var worker))
+          ) ||
+          !workerByTick.TryGetValue(main.Tick, out var worker))
         continue;
       var mainStack = BuildSampleStack(result, main, "Main thread");
       var workerStack = BuildSampleStack(result, worker, "Worker threads");
@@ -991,10 +982,12 @@ internal static class ReportWriter {
 
     var rows = new List<WaitCorrelation>(totals.Values);
     rows.Sort((left, right) => right.Pairs.CompareTo(left.Pairs));
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "wait-correlations.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "wait-correlations.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "main_wait_stack,worker_stack,paired_samples," +
           "estimated_main_wait_ms"
@@ -1019,10 +1012,12 @@ internal static class ReportWriter {
           !mainSampleByWait.ContainsKey(sample.WaitId))
         mainSampleByWait.Add(sample.WaitId, i);
     }
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "completion-waits.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "completion-waits.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "wait_id,elapsed_ms,duration_ms,player_loop_phase,state_address," +
           "event_handle,target_count,initial_count,final_count," +
@@ -1031,17 +1026,17 @@ internal static class ReportWriter {
       var waits = result.CompletionWaits;
       for (var i = 0; i < waits.WaitCount; i++) {
         var wait = waits.Waits[i];
-        var mainSampleIndex = mainSampleByWait.TryGetValue(
-            wait.Id, out var foundSample
-        ) ? foundSample : -1;
+        var mainSampleIndex =
+            mainSampleByWait.TryGetValue(wait.Id, out var foundSample)
+            ? foundSample
+            : -1;
         writer.Write(wait.Id);
         Write(
-            writer, (wait.Started - result.StartTimestamp) * 1000.0 /
-                    Stopwatch.Frequency
+            writer,
+            (wait.Started - result.StartTimestamp) * 1000.0 /
+                Stopwatch.Frequency
         );
-        Write(
-            writer, wait.DurationTicks * 1000.0 / Stopwatch.Frequency
-        );
+        Write(writer, wait.DurationTicks * 1000.0 / Stopwatch.Frequency);
         writer.Write(',');
         WriteCsvString(writer, wait.Phase.ToString());
         writer.Write(',');
@@ -1056,31 +1051,34 @@ internal static class ReportWriter {
         writer.Write(wait.FinalCount);
         writer.Write(',');
         WriteCsvString(
-            writer, mainSampleIndex >= 0
+            writer,
+            mainSampleIndex >= 0
                 ? BuildExactAddressStack(
-                    result, result.CpuSamples[mainSampleIndex]
-                )
+                      result, result.CpuSamples[mainSampleIndex]
+                  )
                 : ""
         );
         writer.Write(',');
         WriteCsvString(
-            writer, mainSampleIndex >= 0
+            writer,
+            mainSampleIndex >= 0
                 ? BuildResolvedStack(
-                    result.StackAddresses, result.StackAddressCount,
-                    result.CpuSamples[mainSampleIndex].StackOffset,
-                    result.CpuSamples[mainSampleIndex].StackDepth, true
-                )
+                      result.StackAddresses, result.StackAddressCount,
+                      result.CpuSamples[mainSampleIndex].StackOffset,
+                      result.CpuSamples[mainSampleIndex].StackDepth, true
+                  )
                 : ""
         );
         writer.WriteLine();
       }
     }
 
-    using (var writer = new StreamWriter(
-               Path.Combine(
-                   result.Directory, "completion-wait-workers.csv"
-               ), false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "completion-wait-workers.csv"),
+            false, new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "wait_id,elapsed_ms,thread_id,thread_name,thread_cycle_delta," +
           "stack_addresses,stack"
@@ -1091,8 +1089,9 @@ internal static class ReportWriter {
           continue;
         writer.Write(sample.WaitId);
         Write(
-            writer, (sample.Timestamp - result.StartTimestamp) * 1000.0 /
-                    Stopwatch.Frequency
+            writer,
+            (sample.Timestamp - result.StartTimestamp) * 1000.0 /
+                Stopwatch.Frequency
         );
         writer.Write(',');
         writer.Write(sample.ThreadId);
@@ -1113,10 +1112,12 @@ internal static class ReportWriter {
   }
 
   private static void WriteGraphics(CaptureResult result) {
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "graphics-adapters.csv"),
-               false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "graphics-adapters.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "adapter_index,name,vendor_id,device_id,dedicated_memory_bytes," +
           "luid,matches_unity_vendor_device,is_steamvr_device," +
@@ -1138,7 +1139,9 @@ internal static class ReportWriter {
         writer.Write(',');
         writer.Write(
             adapter.VendorId == result.Graphics.UnityDeviceVendorId &&
-            adapter.DeviceId == result.Graphics.UnityDeviceId ? 1 : 0
+                    adapter.DeviceId == result.Graphics.UnityDeviceId
+                ? 1
+                : 0
         );
         writer.Write(',');
         writer.Write(
@@ -1160,11 +1163,12 @@ internal static class ReportWriter {
       }
     }
 
-    using (var writer = new StreamWriter(
-               Path.Combine(
-                   result.Directory, "graphics-pending-work.csv"
-               ), false, new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "graphics-pending-work.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "event_id,elapsed_ms,duration_ms,thread_id," +
           "completion_target_serial," +
@@ -1175,12 +1179,11 @@ internal static class ReportWriter {
         var sample = result.Graphics.PendingWork[i];
         writer.Write(sample.Id);
         Write(
-            writer, (sample.Started - result.StartTimestamp) * 1000.0 /
-                    Stopwatch.Frequency
+            writer,
+            (sample.Started - result.StartTimestamp) * 1000.0 /
+                Stopwatch.Frequency
         );
-        Write(
-            writer, sample.DurationTicks * 1000.0 / Stopwatch.Frequency
-        );
+        Write(writer, sample.DurationTicks * 1000.0 / Stopwatch.Frequency);
         writer.Write(',');
         writer.Write(sample.ThreadId);
         writer.Write(',');
@@ -1197,19 +1200,24 @@ internal static class ReportWriter {
         );
         writer.Write(',');
         writer.Write(
-            "0x" + Math.Max(
-                0, result.Graphics.PendingWorkTargetAddress -
-                   result.Graphics.UnityPlayerBaseAddress
-            ).ToString("X")
+            "0x" +
+            Math.Max(
+                    0,
+                    result.Graphics.PendingWorkTargetAddress -
+                        result.Graphics.UnityPlayerBaseAddress
+            )
+                .ToString("X")
         );
         writer.WriteLine();
       }
     }
 
-    using (var writer = new StreamWriter(
-               Path.Combine(result.Directory, "gpu-engines.csv"), false,
-               new UTF8Encoding(false), 65536
-           )) {
+    using (
+        var writer = new StreamWriter(
+            Path.Combine(result.Directory, "gpu-engines.csv"), false,
+            new UTF8Encoding(false), 65536
+        )
+    ) {
       writer.WriteLine(
           "elapsed_ms,counter_index,adapter_luid,adapter_name,engine_type," +
           "utilization_percent,instance_name"
@@ -1220,10 +1228,10 @@ internal static class ReportWriter {
             sample.CounterIndex >= result.Graphics.EngineCounters.Length)
           continue;
         var counter = result.Graphics.EngineCounters[sample.CounterIndex];
-        writer.Write(
-            Format((sample.Timestamp - result.StartTimestamp) * 1000.0 /
-                   Stopwatch.Frequency)
-        );
+        writer.Write(Format(
+            (sample.Timestamp - result.StartTimestamp) * 1000.0 /
+            Stopwatch.Frequency
+        ));
         writer.Write(',');
         writer.Write(sample.CounterIndex);
         writer.Write(',');
@@ -1231,8 +1239,7 @@ internal static class ReportWriter {
         writer.Write(',');
         var adapterName = "";
         for (var adapterIndex = 0;
-             adapterIndex < result.Graphics.Adapters.Length;
-             adapterIndex++) {
+             adapterIndex < result.Graphics.Adapters.Length; adapterIndex++) {
           if (result.Graphics.Adapters[adapterIndex].Luid == counter.Luid) {
             adapterName = result.Graphics.Adapters[adapterIndex].Name;
             break;
@@ -1276,17 +1283,15 @@ internal static class ReportWriter {
       totalPhysicsMs += frame.PhysicsFixedUpdateMs;
       totalScriptFixedMs += frame.ScriptFixedUpdateMs;
       var phaseOffset = frameIndex * (int)PlayerLoopPhase.Count;
-      for (var phaseIndex = 1;
-           phaseIndex < (int)PlayerLoopPhase.Count;
+      for (var phaseIndex = 1; phaseIndex < (int)PlayerLoopPhase.Count;
            phaseIndex++) {
         totalPlayerLoopPhaseMs[phaseIndex] +=
             result.PlayerLoopPhaseMilliseconds[phaseOffset + phaseIndex];
       }
       totalSimulationDebtMs += frame.SimulationDebtMs;
       totalProfilerSelfMs += frame.ProfilerUpdateMs +
-                             frame.ProfilerFixedUpdateMs +
-                             frame.ProfilerGuiMs +
-                             frame.ProfilerCaptureMs;
+          frame.ProfilerFixedUpdateMs + frame.ProfilerGuiMs +
+          frame.ProfilerCaptureMs;
       totalProfilerGuiMs += frame.ProfilerGuiMs;
       totalProfilerGuiHeapDelta += frame.ProfilerGuiHeapDeltaBytes;
       if (frame.FrameMs > maximumFrameMs)
@@ -1301,8 +1306,7 @@ internal static class ReportWriter {
       if (frame.HasCompositorTiming)
         compositorFrames++;
       var offset = frameIndex * result.MarkerNames.Length;
-      for (var markerIndex = 0;
-           markerIndex < result.MarkerNames.Length;
+      for (var markerIndex = 0; markerIndex < result.MarkerNames.Length;
            markerIndex++) {
         var value = result.MarkerMilliseconds[offset + markerIndex];
         totalMarkerMs[markerIndex] += value;
@@ -1336,8 +1340,10 @@ internal static class ReportWriter {
     markersJson.Append(']');
 
     var cpuTotals = AggregateCpuSamples(result);
-    cpuTotals.Sort((left, right) =>
-        right.EstimatedMilliseconds.CompareTo(left.EstimatedMilliseconds));
+    cpuTotals.Sort(
+        (left, right) =>
+            right.EstimatedMilliseconds.CompareTo(left.EstimatedMilliseconds)
+    );
     var cpuJson = new StringBuilder("[");
     for (var i = 0; i < cpuTotals.Count; i++) {
       if (i > 0)
@@ -1358,10 +1364,11 @@ internal static class ReportWriter {
     cpuJson.Append(']');
 
     var phaseTotals = AggregateSampledPhases(result);
-    phaseTotals.Sort((left, right) =>
-        (right.MainMilliseconds + right.WorkerMilliseconds).CompareTo(
-            left.MainMilliseconds + left.WorkerMilliseconds
-        ));
+    phaseTotals.Sort(
+        (left, right) =>
+            (right.MainMilliseconds + right.WorkerMilliseconds)
+                .CompareTo(left.MainMilliseconds + left.WorkerMilliseconds)
+    );
     var phasesJson = new StringBuilder("[");
     for (var i = 0; i < phaseTotals.Count; i++) {
       if (i > 0)
@@ -1383,8 +1390,7 @@ internal static class ReportWriter {
     var fixedStepDivisor = Math.Max(1, totalFixedSteps);
     var playerLoopJsonBuilder = new StringBuilder("[");
     var firstPlayerLoopPhase = true;
-    for (var phaseIndex = 1;
-         phaseIndex < (int)PlayerLoopPhase.Count;
+    for (var phaseIndex = 1; phaseIndex < (int)PlayerLoopPhase.Count;
          phaseIndex++) {
       var total = totalPlayerLoopPhaseMs[phaseIndex];
       if (total <= 0.0)
@@ -1407,7 +1413,7 @@ internal static class ReportWriter {
     var completionWaitsOverOneMs = 0;
     for (var i = 0; i < result.CompletionWaits.WaitCount; i++) {
       var milliseconds = result.CompletionWaits.Waits[i].DurationTicks *
-                         1000.0 / Stopwatch.Frequency;
+          1000.0 / Stopwatch.Frequency;
       completionWaitTotalMs += milliseconds;
       if (milliseconds > completionWaitMaximumMs)
         completionWaitMaximumMs = milliseconds;
@@ -1425,15 +1431,13 @@ internal static class ReportWriter {
     var pendingWorkLinkedWaits = 0;
     for (var i = 0; i < result.Graphics.PendingWorkCount; i++) {
       var sample = result.Graphics.PendingWork[i];
-      var milliseconds = sample.DurationTicks * 1000.0 /
-                         Stopwatch.Frequency;
+      var milliseconds = sample.DurationTicks * 1000.0 / Stopwatch.Frequency;
       pendingWorkTotalMs += milliseconds;
       if (milliseconds > pendingWorkMaximumMs)
         pendingWorkMaximumMs = milliseconds;
       if (sample.FirstCompletionWaitId > 0)
         pendingWorkLinkedWaits +=
-            sample.LastCompletionWaitId -
-            sample.FirstCompletionWaitId + 1;
+            sample.LastCompletionWaitId - sample.FirstCompletionWaitId + 1;
     }
     var adapterRows = new StringBuilder();
     for (var i = 0; i < result.Graphics.Adapters.Length; i++) {
@@ -1441,14 +1445,12 @@ internal static class ReportWriter {
       var unityDevice =
           adapter.VendorId == result.Graphics.UnityDeviceVendorId &&
           adapter.DeviceId == result.Graphics.UnityDeviceId;
-      var steamVrDevice =
-          adapter.Luid == result.Graphics.SteamVrAdapterLuid;
+      var steamVrDevice = adapter.Luid == result.Graphics.SteamVrAdapterLuid;
       var processEngine = false;
       for (var counterIndex = 0;
            counterIndex < result.Graphics.EngineCounters.Length;
            counterIndex++) {
-        if (result.Graphics.EngineCounters[counterIndex].Luid ==
-            adapter.Luid) {
+        if (result.Graphics.EngineCounters[counterIndex].Luid == adapter.Luid) {
           processEngine = true;
           break;
         }
@@ -1479,20 +1481,23 @@ internal static class ReportWriter {
     var durationMs = result.FrameCount == 0
         ? 0.0
         : result.Frames[result.FrameCount - 1].ElapsedMs;
-    var gen0Collections = result.FrameCount < 2 ? 0 :
-        result.Frames[result.FrameCount - 1].GcGen0Collections -
-        result.Frames[0].GcGen0Collections;
-    var gen1Collections = result.FrameCount < 2 ? 0 :
-        result.Frames[result.FrameCount - 1].GcGen1Collections -
-        result.Frames[0].GcGen1Collections;
-    var gen2Collections = result.FrameCount < 2 ? 0 :
-        result.Frames[result.FrameCount - 1].GcGen2Collections -
-        result.Frames[0].GcGen2Collections;
-    var physBodyMs = result.TargetedDiagnostics.PhysBodyTicks * 1000.0 /
-                     Stopwatch.Frequency;
-    var unchangedPhysBodyPercent =
-        result.TargetedDiagnostics.PhysBodyCalls == 0 ? 0.0 :
-            result.TargetedDiagnostics.PhysBodyUnchangedCalls * 100.0 /
+    var gen0Collections = result.FrameCount < 2
+        ? 0
+        : result.Frames[result.FrameCount - 1].GcGen0Collections -
+            result.Frames[0].GcGen0Collections;
+    var gen1Collections = result.FrameCount < 2
+        ? 0
+        : result.Frames[result.FrameCount - 1].GcGen1Collections -
+            result.Frames[0].GcGen1Collections;
+    var gen2Collections = result.FrameCount < 2
+        ? 0
+        : result.Frames[result.FrameCount - 1].GcGen2Collections -
+            result.Frames[0].GcGen2Collections;
+    var physBodyMs =
+        result.TargetedDiagnostics.PhysBodyTicks * 1000.0 / Stopwatch.Frequency;
+    var unchangedPhysBodyPercent = result.TargetedDiagnostics.PhysBodyCalls == 0
+        ? 0.0
+        : result.TargetedDiagnostics.PhysBodyUnchangedCalls * 100.0 /
             result.TargetedDiagnostics.PhysBodyCalls;
     var html = @"<!doctype html>
 <html lang=""en""><head><meta charset=""utf-8""><title>BONEWORKS profile</title>
@@ -1511,37 +1516,67 @@ table{border-collapse:collapse;width:100%;margin-top:24px}th,td{padding:7px 9px;
 code{color:#ddd}a{color:#8cc8ff}
 </style></head><body>
 <h1>BONEWORKS performance capture</h1>
-<div class=""muted"">" + HtmlEscape(result.Options.Preset) + @" · " + HtmlEscape(result.Mode) + @" mode. Marker times are Unity recorder totals and can overlap.</div>
-<div class=""cards""><div class=""card""><div>Frames</div><div class=""value"">" + result.FrameCount + @"</div></div>
-<div class=""card""><div>Duration</div><div class=""value"">" + Format(durationMs / 1000.0) + @" s</div></div>
-<div class=""card""><div>Average frame</div><div class=""value"">" + Format(averageFrameMs) + @" ms</div></div>
-<div class=""card""><div>Average process CPU</div><div class=""value"">" + Format(averageCpuMs) + @" ms</div></div>
-<div class=""card""><div>Frames slower than 120 FPS</div><div class=""value"">" + slowFrames + @"</div></div>
-<div class=""card""><div>Frames with 2+ physics ticks</div><div class=""value"">" + framesWithTwoOrMoreFixedSteps + @"</div></div>
-<div class=""card""><div>Average simulation debt</div><div class=""value"">" + Format(totalSimulationDebtMs / frameDivisor) + @" ms</div></div>
-<div class=""card""><div>Physics time per tick</div><div class=""value"">" + Format(totalPhysicsMs / fixedStepDivisor) + @" ms</div></div>
-<div class=""card""><div>Compositor samples</div><div class=""value"">" + compositorFrames + @"</div></div></div>
+<div class=""muted"">" +
+        HtmlEscape(result.Options.Preset) + @" · " + HtmlEscape(result.Mode) +
+        @" mode. Marker times are Unity recorder totals and can overlap.</div>
+<div class=""cards""><div class=""card""><div>Frames</div><div class=""value"">" +
+        result.FrameCount + @"</div></div>
+<div class=""card""><div>Duration</div><div class=""value"">" +
+        Format(durationMs / 1000.0) + @" s</div></div>
+<div class=""card""><div>Average frame</div><div class=""value"">" +
+        Format(averageFrameMs) + @" ms</div></div>
+<div class=""card""><div>Average process CPU</div><div class=""value"">" +
+        Format(averageCpuMs) + @" ms</div></div>
+<div class=""card""><div>Frames slower than 120 FPS</div><div class=""value"">" +
+        slowFrames + @"</div></div>
+<div class=""card""><div>Frames with 2+ physics ticks</div><div class=""value"">" +
+        framesWithTwoOrMoreFixedSteps + @"</div></div>
+<div class=""card""><div>Average simulation debt</div><div class=""value"">" +
+        Format(totalSimulationDebtMs / frameDivisor) + @" ms</div></div>
+<div class=""card""><div>Physics time per tick</div><div class=""value"">" +
+        Format(totalPhysicsMs / fixedStepDivisor) + @" ms</div></div>
+<div class=""card""><div>Compositor samples</div><div class=""value"">" +
+        compositorFrames + @"</div></div></div>
 <h2>Profiler overhead and managed runtime</h2><p class=""muted"">The profiler measures its own callbacks and GUI work so an A/B run can distinguish a game hitch from measurement overhead. <a href=""stalls.csv"">stalls.csv</a> lists every frame below 90 FPS with its longest measured PlayerLoop phase and GC events. <a href=""mono-gc-events.csv"">mono-gc-events.csv</a> contains the raw Mono stop-the-world lifecycle.</p>
-<div class=""cards""><div class=""card""><div>Longest frame</div><div class=""value"">" + Format(maximumFrameMs) + @" ms</div></div>
-<div class=""card""><div>Frames below 90 FPS</div><div class=""value"">" + stallFrames + @"</div></div>
-<div class=""card""><div>Profiler time / frame</div><div class=""value"">" + Format(totalProfilerSelfMs / frameDivisor) + @" ms</div></div>
-<div class=""card""><div>GUI time / frame</div><div class=""value"">" + Format(totalProfilerGuiMs / frameDivisor) + @" ms</div></div>
-<div class=""card""><div>GUI heap delta</div><div class=""value"">" + totalProfilerGuiHeapDelta + @" B</div></div>
-<div class=""card""><div>Mono GC events</div><div class=""value"">" + result.MonoGc.EventCount + @"</div></div>
-<div class=""card""><div>GC collections (0 / 1 / 2)</div><div class=""value"">" + gen0Collections + @" / " + gen1Collections + @" / " + gen2Collections + @"</div></div></div>
+<div class=""cards""><div class=""card""><div>Longest frame</div><div class=""value"">" +
+        Format(maximumFrameMs) + @" ms</div></div>
+<div class=""card""><div>Frames below 90 FPS</div><div class=""value"">" +
+        stallFrames + @"</div></div>
+<div class=""card""><div>Profiler time / frame</div><div class=""value"">" +
+        Format(totalProfilerSelfMs / frameDivisor) + @" ms</div></div>
+<div class=""card""><div>GUI time / frame</div><div class=""value"">" +
+        Format(totalProfilerGuiMs / frameDivisor) + @" ms</div></div>
+<div class=""card""><div>GUI heap delta</div><div class=""value"">" +
+        totalProfilerGuiHeapDelta + @" B</div></div>
+<div class=""card""><div>Mono GC events</div><div class=""value"">" +
+        result.MonoGc.EventCount + @"</div></div>
+<div class=""card""><div>GC collections (0 / 1 / 2)</div><div class=""value"">" +
+        gen0Collections + @" / " + gen1Collections + @" / " + gen2Collections +
+        @"</div></div></div>
 <h2>Tracked pose history</h2><p class=""muted"">A dedicated thread polls OpenVR independently of rendered frames. <a href=""openvr-pose-history.csv"">openvr-pose-history.csv</a> contains its timestamped head and controller samples. <a href=""fixed-tick-poses.csv"">fixed-tick-poses.csv</a> contains separate main-thread queries for every Unity fixed tick. <a href=""resampled-fixed-tick-poses.csv"">resampled-fixed-tick-poses.csv</a> maps each simulation tick onto the previous rendered-frame clock anchor, brackets that target time in the background history, and interpolates position and rotation. It records unclamped timing offsets and the fallback status so missing future samples are visible. Positions and rotations use OpenVR standing-space coordinates.</p>
-<div class=""cards""><div class=""card""><div>Sampler status</div><div class=""value"">" + HtmlEscape(result.PoseHistory.Status) + @"</div></div>
-<div class=""card""><div>Background samples</div><div class=""value"">" + result.PoseHistory.BackgroundSamples.Length + @"</div></div>
-<div class=""card""><div>Fixed-tick samples</div><div class=""value"">" + result.PoseHistory.FixedSamples.Length + @"</div></div>
-<div class=""card""><div>Actual sample rate</div><div class=""value"">" + Format(result.PoseHistory.ActualSampleRate) + @" Hz</div></div>
-<div class=""card""><div>Query errors</div><div class=""value"">" + result.PoseHistory.QueryErrors + @"</div></div>
-<div class=""card""><div>Schedule overruns</div><div class=""value"">" + result.PoseHistory.ScheduleOverruns + @"</div></div></div>
+<div class=""cards""><div class=""card""><div>Sampler status</div><div class=""value"">" +
+        HtmlEscape(result.PoseHistory.Status) + @"</div></div>
+<div class=""card""><div>Background samples</div><div class=""value"">" +
+        result.PoseHistory.BackgroundSamples.Length + @"</div></div>
+<div class=""card""><div>Fixed-tick samples</div><div class=""value"">" +
+        result.PoseHistory.FixedSamples.Length + @"</div></div>
+<div class=""card""><div>Actual sample rate</div><div class=""value"">" +
+        Format(result.PoseHistory.ActualSampleRate) + @" Hz</div></div>
+<div class=""card""><div>Query errors</div><div class=""value"">" +
+        result.PoseHistory.QueryErrors + @"</div></div>
+<div class=""card""><div>Schedule overruns</div><div class=""value"">" +
+        result.PoseHistory.ScheduleOverruns + @"</div></div></div>
 <h2>Targeted diagnostics</h2><p class=""muted"">Detailed mode times <code>PhysBody.UpdateColliders</code> and compares the resulting body and finger collider geometry with the previous call. An unchanged result identifies candidate redundant work; it does not prove the method made no internal writes. <a href=""physbody-update-colliders.csv"">physbody-update-colliders.csv</a> breaks this down by body. <a href=""exceptions.csv"">exceptions.csv</a> groups exceptions by a stable hash of their stack trace.</p>
-<div class=""cards""><div class=""card""><div>UpdateColliders calls</div><div class=""value"">" + result.TargetedDiagnostics.PhysBodyCalls + @"</div></div>
-<div class=""card""><div>Unchanged collider outputs</div><div class=""value"">" + Format(unchangedPhysBodyPercent) + @"%</div></div>
-<div class=""card""><div>UpdateColliders total</div><div class=""value"">" + Format(physBodyMs) + @" ms</div></div>
-<div class=""card""><div>Captured exceptions</div><div class=""value"">" + result.TargetedDiagnostics.ExceptionCount + @"</div></div>
-<div class=""card""><div>Exception identities</div><div class=""value"">" + result.TargetedDiagnostics.Exceptions.Length + @"</div></div></div>
+<div class=""cards""><div class=""card""><div>UpdateColliders calls</div><div class=""value"">" +
+        result.TargetedDiagnostics.PhysBodyCalls + @"</div></div>
+<div class=""card""><div>Unchanged collider outputs</div><div class=""value"">" +
+        Format(unchangedPhysBodyPercent) + @"%</div></div>
+<div class=""card""><div>UpdateColliders total</div><div class=""value"">" +
+        Format(physBodyMs) + @" ms</div></div>
+<div class=""card""><div>Captured exceptions</div><div class=""value"">" +
+        result.TargetedDiagnostics.ExceptionCount + @"</div></div>
+<div class=""card""><div>Exception identities</div><div class=""value"">" +
+        result.TargetedDiagnostics.Exceptions.Length + @"</div></div></div>
 <h2>Statistical flamegraph</h2><p class=""muted"">Width is sampled wall time and each row is one native call-stack level. The first branch below each thread is the exact PlayerLoop phase observed with that stack. UnityPlayer names come from a matching PDB when available, and GameAssembly names use runtime metadata plus IL2CppDumper fallback symbols. Main and worker scales are separate. Click any rectangle to zoom; use Reset to return.</p>
 <div class=""controls""><button id=""showMain"" class=""active"">Main thread</button><button id=""showWorkers"">Worker threads</button><button id=""resetFlame"">Reset zoom</button><span id=""flamePath"" class=""muted""></span></div>
 <div id=""flame"" class=""flame""></div>
@@ -1550,27 +1585,57 @@ code{color:#ddd}a{color:#8cc8ff}
 <h2>Sampled CPU phases</h2><p class=""muted"">These fallback phases are classified from sampled method and native-module names because this Unity player strips the marker recorder. Physics includes fixed-update, rigidbody, collider, joint, puppet, and locomotion symbols. Treat the groups as diagnostic categories rather than exact Unity subsystems.</p>
 <div class=""phase-grid""><section><h3>Main thread</h3><div id=""mainPhases"" class=""chart""></div></section><section><h3>Aggregate workers</h3><div id=""workerPhases"" class=""chart""></div></section></div>
 <h2>Instrumented completion waits</h2><p class=""muted"">Detailed mode times the verified Unity completion-counter fence directly. <a href=""completion-waits.csv"">completion-waits.csv</a> contains its exact caller addresses, phase, target count, completed counts, and duration. <a href=""completion-wait-workers.csv"">completion-wait-workers.csv</a> contains exact stacks from the busiest worker threads sampled while that fence was active.</p>
-<div class=""cards""><div class=""card""><div>Completion waits</div><div class=""value"">" + result.CompletionWaits.WaitCount + @"</div></div>
-<div class=""card""><div>Total completion wait</div><div class=""value"">" + Format(completionWaitTotalMs) + @" ms</div></div>
-<div class=""card""><div>Waits at least 1 ms</div><div class=""value"">" + completionWaitsOverOneMs + @"</div></div>
-<div class=""card""><div>Longest completion wait</div><div class=""value"">" + Format(completionWaitMaximumMs) + @" ms</div></div>
-<div class=""card""><div>Busy-worker snapshots</div><div class=""value"">" + completionWorkerSnapshots + @"</div></div></div>
+<div class=""cards""><div class=""card""><div>Completion waits</div><div class=""value"">" +
+        result.CompletionWaits.WaitCount + @"</div></div>
+<div class=""card""><div>Total completion wait</div><div class=""value"">" +
+        Format(completionWaitTotalMs) + @" ms</div></div>
+<div class=""card""><div>Waits at least 1 ms</div><div class=""value"">" +
+        completionWaitsOverOneMs + @"</div></div>
+<div class=""card""><div>Longest completion wait</div><div class=""value"">" +
+        Format(completionWaitMaximumMs) + @" ms</div></div>
+<div class=""card""><div>Busy-worker snapshots</div><div class=""value"">" +
+        completionWorkerSnapshots + @"</div></div></div>
 <h2>Graphics device and pending work</h2><p class=""muted"">Detailed mode resolves Unity's live graphics device and times the virtual pending-work call that contains the completion fence. <a href=""graphics-pending-work.csv"">graphics-pending-work.csv</a> links each call to its nested completion-wait IDs. <a href=""graphics-adapters.csv"">graphics-adapters.csv</a> maps Unity and SteamVR to DXGI adapters and LUIDs. <a href=""gpu-engines.csv"">gpu-engines.csv</a> records this process's nonzero Windows GPU-engine counters at 10 Hz.</p>
-<div class=""cards""><div class=""card""><div>Unity graphics device</div><div class=""value"">" + HtmlEscape(result.Graphics.UnityDeviceName) + @"</div></div>
-<div class=""card""><div>Pending-work calls</div><div class=""value"">" + result.Graphics.PendingWorkCount + @"</div></div>
-<div class=""card""><div>Total pending-work time</div><div class=""value"">" + Format(pendingWorkTotalMs) + @" ms</div></div>
-<div class=""card""><div>Longest pending-work call</div><div class=""value"">" + Format(pendingWorkMaximumMs) + @" ms</div></div>
-<div class=""card""><div>Linked completion waits</div><div class=""value"">" + pendingWorkLinkedWaits + @"</div></div>
-<div class=""card""><div>GPU counter ticks</div><div class=""value"">" + result.Graphics.EngineSampleTicks + @"</div></div></div>
-<p class=""muted"">Unity reports <code>" + HtmlEscape(result.Graphics.UnityDeviceVendor) + @" 0x" + result.Graphics.UnityDeviceVendorId.ToString("X4") + @":0x" + result.Graphics.UnityDeviceId.ToString("X4") + @"</code>, " + result.Graphics.UnityGraphicsMemoryMb + @" MB, multithreaded=" + result.Graphics.UnityGraphicsMultiThreaded + @". Pending-work target: <code>UnityPlayer.dll+0x" + Math.Max(0, result.Graphics.PendingWorkTargetAddress - result.Graphics.UnityPlayerBaseAddress).ToString("X") + @"</code>. GPU counter status: " + HtmlEscape(result.Graphics.EngineSamplerStatus) + @".</p>
-<table><thead><tr><th>Index</th><th>DXGI adapter</th><th>Vendor:device</th><th>LUID</th><th>Matches Unity ID</th><th>SteamVR</th><th>Process GPU engine</th></tr></thead><tbody>" + adapterRows + @"</tbody></table>
+<div class=""cards""><div class=""card""><div>Unity graphics device</div><div class=""value"">" +
+        HtmlEscape(result.Graphics.UnityDeviceName) + @"</div></div>
+<div class=""card""><div>Pending-work calls</div><div class=""value"">" +
+        result.Graphics.PendingWorkCount + @"</div></div>
+<div class=""card""><div>Total pending-work time</div><div class=""value"">" +
+        Format(pendingWorkTotalMs) + @" ms</div></div>
+<div class=""card""><div>Longest pending-work call</div><div class=""value"">" +
+        Format(pendingWorkMaximumMs) + @" ms</div></div>
+<div class=""card""><div>Linked completion waits</div><div class=""value"">" +
+        pendingWorkLinkedWaits + @"</div></div>
+<div class=""card""><div>GPU counter ticks</div><div class=""value"">" +
+        result.Graphics.EngineSampleTicks + @"</div></div></div>
+<p class=""muted"">Unity reports <code>" +
+        HtmlEscape(result.Graphics.UnityDeviceVendor) + @" 0x" +
+        result.Graphics.UnityDeviceVendorId.ToString("X4") + @":0x" +
+        result.Graphics.UnityDeviceId.ToString("X4") + @"</code>, " +
+        result.Graphics.UnityGraphicsMemoryMb +
+        @" MB, multithreaded=" + result.Graphics.UnityGraphicsMultiThreaded +
+        @". Pending-work target: <code>UnityPlayer.dll+0x" +
+        Math.Max(
+                0,
+                result.Graphics.PendingWorkTargetAddress -
+                    result.Graphics.UnityPlayerBaseAddress
+        )
+            .ToString("X") +
+        @"</code>. GPU counter status: " +
+        HtmlEscape(result.Graphics.EngineSamplerStatus) + @".</p>
+<table><thead><tr><th>Index</th><th>DXGI adapter</th><th>Vendor:device</th><th>LUID</th><th>Matches Unity ID</th><th>SteamVR</th><th>Process GPU engine</th></tr></thead><tbody>" +
+        adapterRows + @"</tbody></table>
 <h2>General wait correlation</h2><p class=""muted""><a href=""wait-correlations.csv"">wait-correlations.csv</a> pairs ordinary statistical main-thread wait samples with a round-robin worker sampled on the same tick. Use the instrumented completion-wait files above for the verified graphics-frame fence. This general table remains useful for other waits, but it is correlation rather than proof of a dependency.</p>
 <section id=""unityMarkers""><h2>Unity recorder markers</h2><div id=""markerContent""></div></section>
 <script>
-const cpu=" + cpuJson + @";
-const phases=" + phasesJson + @";
-const playerLoopPhases=" + playerLoopJson + @";
-const markers=" + markersJson + @";
+const cpu=" +
+        cpuJson + @";
+const phases=" +
+        phasesJson + @";
+const playerLoopPhases=" +
+        playerLoopJson + @";
+const markers=" +
+        markersJson + @";
 function makeNode(name,parent){return{name,parent,value:0,children:new Map()}}
 function buildTree(role){const root=makeNode(role,null);cpu.filter(x=>x.thread===role).forEach(x=>{let n=root;n.value+=x.total;x.path.split(';').slice(2).forEach(part=>{if(!n.children.has(part))n.children.set(part,makeNode(part,n));n=n.children.get(part);n.value+=x.total})});return root}
 const roots={'Main thread':buildTree('Main thread'),'Worker threads':buildTree('Worker threads')};
@@ -1617,9 +1682,8 @@ renderFlame();
     return new List<CpuAggregate>(byPath.Values);
   }
 
-  private static List<PhaseAggregate> AggregateSampledPhases(
-      CaptureResult result
-  ) {
+  private static List<PhaseAggregate>
+  AggregateSampledPhases(CaptureResult result) {
     var byName = new Dictionary<string, PhaseAggregate>();
     for (var i = 0; i < result.CpuSampleCount; i++) {
       var sample = result.CpuSamples[i];
@@ -1628,7 +1692,7 @@ renderFlame();
       var resolved = NativeMethodCatalog.Resolve(sample.InstructionPointer);
       var name = ClassifyPhase(resolved);
       if (!byName.TryGetValue(name, out var phase)) {
-        phase = new PhaseAggregate {Name = name};
+        phase = new PhaseAggregate { Name = name };
         byName.Add(name, phase);
       }
       if (sample.IsMainThread)
@@ -1642,9 +1706,8 @@ renderFlame();
 
   private static string ClassifyPhase(ResolvedCpuSample sample) {
     var module = (sample.Module ?? "").ToLowerInvariant();
-    var symbol = (
-        (sample.Type ?? "") + "." + (sample.Method ?? "")
-    ).ToLowerInvariant();
+    var symbol =
+        ((sample.Type ?? "") + "." + (sample.Method ?? "")).ToLowerInvariant();
 
     if (module == "ntdll.dll" || module == "kernelbase.dll" ||
         module == "kernel32.dll")
@@ -1666,8 +1729,8 @@ renderFlame();
           ))
         return "Rendering submission";
       if (ContainsAny(
-              symbol, "input", "controller", "hand", "interaction",
-              "button", "thumbstick"
+              symbol, "input", "controller", "hand", "interaction", "button",
+              "thumbstick"
           ))
         return "Input / interaction";
       return "Game scripts";
@@ -1692,16 +1755,13 @@ renderFlame();
   ) {
     var prefix = "BONEWORKS;" + threadRole + ";" + phase;
     if (resolved.Method == null)
-      return prefix + ";Native;" +
-             (resolved.Module ?? "unknown");
-    return prefix + ";" +
-           (resolved.Assembly ?? "unknown assembly") + ";" +
-           resolved.Type + ";" + resolved.Method;
+      return prefix + ";Native;" + (resolved.Module ?? "unknown");
+    return prefix + ";" + (resolved.Assembly ?? "unknown assembly") + ";" +
+        resolved.Type + ";" + resolved.Method;
   }
 
-  private static string BuildSampleStack(
-      CaptureResult result, CpuSample sample, string threadRole
-  ) {
+  private static string
+  BuildSampleStack(CaptureResult result, CpuSample sample, string threadRole) {
     if (sample.StackDepth == 0)
       return BuildFlamePath(
           threadRole, sample.PlayerLoopPhase,
@@ -1726,12 +1786,12 @@ renderFlame();
     return stack.ToString();
   }
 
-  private static string BuildExactAddressStack(
-      CaptureResult result, CpuSample sample
-  ) => BuildExactAddressStack(
-      result.StackAddresses, result.StackAddressCount, sample.StackOffset,
-      sample.StackDepth
-  );
+  private static string
+  BuildExactAddressStack(CaptureResult result, CpuSample sample) =>
+      BuildExactAddressStack(
+          result.StackAddresses, result.StackAddressCount, sample.StackOffset,
+          sample.StackDepth
+      );
 
   private static string BuildExactAddressStack(
       long[] addresses, int addressCount, int offset, int depth
@@ -1759,23 +1819,21 @@ renderFlame();
       if (index < 0 || index >= addressCount)
         continue;
       var resolved = NativeMethodCatalog.Resolve(addresses[index]);
-      var name = exactNativeOffsets
-          ? resolved.ExactDisplayName
-          : resolved.DisplayName;
+      var name =
+          exactNativeOffsets ? resolved.ExactDisplayName : resolved.DisplayName;
       if (name == previous)
         continue;
       previous = name;
       if (stack.Length > 0)
         stack.Append(';');
-      stack.Append(
-          name.Replace(';', ':').Replace('\r', ' ').Replace('\n', ' ')
+      stack.Append(name.Replace(';', ':').Replace('\r', ' ').Replace('\n', ' ')
       );
     }
     return stack.ToString();
   }
 
-  private static string SanitizeFolded(string value) =>
-      value.Replace('\r', ' ').Replace('\n', ' ');
+  private static string SanitizeFolded(string value
+  ) => value.Replace('\r', ' ').Replace('\n', ' ');
 
   private sealed class CpuAggregate {
     public string Path;
@@ -1804,8 +1862,8 @@ renderFlame();
     writer.Write(Format(value));
   }
 
-  private static string Format(double value) =>
-      value.ToString("0.######", Invariant);
+  private static string Format(double value
+  ) => value.ToString("0.######", Invariant);
 
   private static void WriteCsvString(StreamWriter writer, string value) {
     writer.Write('"');
@@ -1813,12 +1871,15 @@ renderFlame();
     writer.Write('"');
   }
 
-  private static string JsonEscape(string value) =>
-      value.Replace("\\", "\\\\").Replace("\"", "\\\"")
-          .Replace("\r", "\\r").Replace("\n", "\\n");
+  private static string JsonEscape(string value) => value.Replace("\\", "\\\\")
+                                                        .Replace("\"", "\\\"")
+                                                        .Replace("\r", "\\r")
+                                                        .Replace("\n", "\\n");
 
-  private static string HtmlEscape(string value) =>
-      value.Replace("&", "&amp;").Replace("<", "&lt;")
-          .Replace(">", "&gt;").Replace("\"", "&quot;");
+  private static string HtmlEscape(string value
+  ) => value.Replace("&", "&amp;")
+           .Replace("<", "&lt;")
+           .Replace(">", "&gt;")
+           .Replace("\"", "&quot;");
 }
 #endif

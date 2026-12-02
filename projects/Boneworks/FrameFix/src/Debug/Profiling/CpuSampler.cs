@@ -33,7 +33,7 @@ internal sealed class CpuSampler {
   private int _sampleCount;
   private int[] _workerThreadIds = new int[0];
   private ulong[] _workerCycleCounts = new ulong[0];
-  private readonly int[] _selectedWorkerIndices = {-1, -1, -1};
+  private readonly int[] _selectedWorkerIndices = { -1, -1, -1 };
   private readonly ulong[] _selectedWorkerDeltas = new ulong[3];
   private readonly Dictionary<int, string> _threadNames =
       new Dictionary<int, string>();
@@ -46,9 +46,7 @@ internal sealed class CpuSampler {
   private long _totalSuspensionTicks;
   private long _maximumSuspensionTicks;
 
-  public CpuSampler(
-      int mainThreadId, CaptureMode mode, float maximumSeconds
-  ) {
+  public CpuSampler(int mainThreadId, CaptureMode mode, float maximumSeconds) {
     _mainThreadId = mainThreadId;
     _processId = unchecked((uint)Process.GetCurrentProcess().Id);
     _includeWorkers = mode == CaptureMode.Detailed;
@@ -57,15 +55,13 @@ internal sealed class CpuSampler {
     // instrumented completion wait it can add three targeted worker stacks.
     var samplesPerTick = _includeWorkers ? 5 : 1;
     var seconds = Math.Max(1.0, Math.Min(maximumSeconds, 1800.0));
-    _samples = new CpuSample[
-        (int)Math.Ceiling(seconds * _samplesPerSecond * samplesPerTick)
-    ];
+    _samples = new CpuSample[(int
+    )Math.Ceiling(seconds * _samplesPerSecond * samplesPerTick)];
     var requestedStackAddresses = _includeWorkers
         ? (long)_samples.Length * MaximumStackDepth
         : _samples.Length;
-    _stackAddresses = new long[
-        (int)Math.Min(requestedStackAddresses, 8L * 1024L * 1024L)
-    ];
+    _stackAddresses =
+        new long[(int)Math.Min(requestedStackAddresses, 8L * 1024L * 1024L)];
   }
 
   public CpuSample[] Samples => _samples;
@@ -73,16 +69,14 @@ internal sealed class CpuSampler {
   public int SamplesPerSecond => _samplesPerSecond;
   public long[] StackAddresses => _stackAddresses;
   public int StackAddressCount => _stackAddressCount;
-  public Dictionary<int, string> CopyThreadNames() =>
-      new Dictionary<int, string>(_threadNames);
+  public Dictionary<int, string>
+  CopyThreadNames() => new Dictionary<int, string>(_threadNames);
   public double AverageSamplingMicroseconds => _sampleCount == 0
       ? 0.0
-      : _totalSamplingTicks * 1000000.0 /
-        Stopwatch.Frequency / _sampleCount;
+      : _totalSamplingTicks * 1000000.0 / Stopwatch.Frequency / _sampleCount;
   public double AverageSuspensionMicroseconds => _sampleCount == 0
       ? 0.0
-      : _totalSuspensionTicks * 1000000.0 /
-        Stopwatch.Frequency / _sampleCount;
+      : _totalSuspensionTicks * 1000000.0 / Stopwatch.Frequency / _sampleCount;
   public double MaximumSuspensionMicroseconds =>
       _maximumSuspensionTicks * 1000000.0 / Stopwatch.Frequency;
 
@@ -108,8 +102,8 @@ internal sealed class CpuSampler {
     _thread = null;
   }
 
-  public static int GetCurrentNativeThreadId() =>
-      unchecked((int)NativeGetCurrentThreadId());
+  public static int GetCurrentNativeThreadId() => unchecked((int
+  )NativeGetCurrentThreadId());
 
   private void SampleLoop() {
     var context = Marshal.AllocHGlobal(ContextSize);
@@ -125,16 +119,13 @@ internal sealed class CpuSampler {
         }
 
         var tick = _tick++;
-        var activeWaitId = _includeWorkers
-            ? CompletionWaitProfiler.CurrentWaitId
-            : 0;
+        var activeWaitId =
+            _includeWorkers ? CompletionWaitProfiler.CurrentWaitId : 0;
         SampleThread(
             _mainThreadId, true, 1000.0 / _samplesPerSecond, context, tick,
             false, activeWaitId, 0
         );
-        var waitId = _includeWorkers
-            ? CompletionWaitProfiler.CurrentWaitId
-            : 0;
+        var waitId = _includeWorkers ? CompletionWaitProfiler.CurrentWaitId : 0;
         if (waitId > 0) {
           CaptureBusyWaitWorkers(context, tick, waitId);
         } else if (_includeWorkers && _workerThreadIds.Length > 0) {
@@ -145,8 +136,8 @@ internal sealed class CpuSampler {
           var workerId = _workerThreadIds[_nextWorker++];
           SampleThread(
               workerId, false,
-              1000.0 * _workerThreadIds.Length / _samplesPerSecond,
-              context, tick, false, 0, 0
+              1000.0 * _workerThreadIds.Length / _samplesPerSecond, context,
+              tick, false, 0, 0
           );
         }
 
@@ -183,9 +174,8 @@ internal sealed class CpuSampler {
         return;
       do {
         var id = unchecked((int)entry.ThreadId);
-        if (entry.OwnerProcessId == _processId &&
-            id != _mainThreadId && id != samplerThreadId &&
-            !GraphicsProfiler.IsInternalThread(id) &&
+        if (entry.OwnerProcessId == _processId && id != _mainThreadId &&
+            id != samplerThreadId && !GraphicsProfiler.IsInternalThread(id) &&
             !PoseHistoryRecorder.IsInternalThread(id) &&
             !FixedUpdatePoseHistory.IsInternalThread(id)) {
           if (count == threadIds.Length)
@@ -208,9 +198,7 @@ internal sealed class CpuSampler {
     _nextWorker = 0;
   }
 
-  private void CaptureBusyWaitWorkers(
-      IntPtr context, int tick, int waitId
-  ) {
+  private void CaptureBusyWaitWorkers(IntPtr context, int tick, int waitId) {
     const int maximumWorkers = 3;
     for (var slot = 0; slot < maximumWorkers; slot++) {
       _selectedWorkerIndices[slot] = -1;
@@ -221,9 +209,7 @@ internal sealed class CpuSampler {
     for (var i = 0; i < _workerThreadIds.Length; i++) {
       if (!TryReadThreadCycles(_workerThreadIds[i], out var cycles))
         continue;
-      var previous = i < _workerCycleCounts.Length
-          ? _workerCycleCounts[i]
-          : 0;
+      var previous = i < _workerCycleCounts.Length ? _workerCycleCounts[i] : 0;
       var delta = cycles >= previous ? cycles - previous : 0;
       if (i < _workerCycleCounts.Length)
         _workerCycleCounts[i] = cycles;
@@ -242,8 +228,7 @@ internal sealed class CpuSampler {
       }
     }
 
-    if (establishBaseline ||
-        _snapshottedCompletionWaitId == waitId ||
+    if (establishBaseline || _snapshottedCompletionWaitId == waitId ||
         CompletionWaitProfiler.CurrentWaitId != waitId)
       return;
     _snapshottedCompletionWaitId = waitId;
@@ -255,8 +240,8 @@ internal sealed class CpuSampler {
       if (index < 0 || _selectedWorkerDeltas[slot] == 0)
         continue;
       SampleThread(
-          _workerThreadIds[index], false, 0.0, context, tick, true,
-          waitId, _selectedWorkerDeltas[slot]
+          _workerThreadIds[index], false, 0.0, context, tick, true, waitId,
+          _selectedWorkerDeltas[slot]
       );
     }
   }
@@ -306,8 +291,8 @@ internal sealed class CpuSampler {
       return;
 
     var handle = OpenThread(
-        ThreadGetContext | ThreadQueryInformation | ThreadSuspendResume,
-        false, unchecked((uint)threadId)
+        ThreadGetContext | ThreadQueryInformation | ThreadSuspendResume, false,
+        unchecked((uint)threadId)
     );
     if (handle == IntPtr.Zero)
       return;
@@ -326,13 +311,11 @@ internal sealed class CpuSampler {
       );
       if (!GetThreadContext(handle, context))
         return;
-      var instructionPointer = Marshal.ReadInt64(
-          context, InstructionPointerOffset
-      );
+      var instructionPointer =
+          Marshal.ReadInt64(context, InstructionPointerOffset);
       var stackOffset = _stackAddressCount;
-      var stackDepth = _includeWorkers
-          ? CaptureStack(context)
-          : CaptureLeaf(instructionPointer);
+      var stackDepth = _includeWorkers ? CaptureStack(context)
+                                       : CaptureLeaf(instructionPointer);
       _samples[_sampleCount++] = new CpuSample {
         Timestamp = Stopwatch.GetTimestamp(),
         ThreadId = threadId,
@@ -384,23 +367,21 @@ internal sealed class CpuSampler {
       );
       if (functionEntry != IntPtr.Zero) {
         RtlVirtualUnwind(
-            0, imageBase, unchecked((ulong)instruction), functionEntry,
-            context, out _, out _, IntPtr.Zero
+            0, imageBase, unchecked((ulong)instruction), functionEntry, context,
+            out _, out _, IntPtr.Zero
         );
       } else {
         var stackPointer = Marshal.ReadInt64(context, StackPointerOffset);
         if (stackPointer < 0x10000 ||
             !ReadProcessMemory(
-                new IntPtr(-1), new IntPtr(stackPointer),
-                out var returnAddress, new IntPtr(8), out var bytesRead
-            ) || bytesRead.ToInt64() != 8)
+                new IntPtr(-1), new IntPtr(stackPointer), out var returnAddress,
+                new IntPtr(8), out var bytesRead
+            ) ||
+            bytesRead.ToInt64() != 8)
           break;
+        Marshal.WriteInt64(context, StackPointerOffset, stackPointer + 8);
         Marshal.WriteInt64(
-            context, StackPointerOffset, stackPointer + 8
-        );
-        Marshal.WriteInt64(
-            context, InstructionPointerOffset,
-            unchecked((long)returnAddress)
+            context, InstructionPointerOffset, unchecked((long)returnAddress)
         );
       }
     }
@@ -411,9 +392,8 @@ internal sealed class CpuSampler {
   private static extern uint NativeGetCurrentThreadId();
 
   [DllImport("kernel32.dll", SetLastError = true)]
-  private static extern IntPtr OpenThread(
-      uint desiredAccess, bool inheritHandle, uint threadId
-  );
+  private static extern IntPtr
+  OpenThread(uint desiredAccess, bool inheritHandle, uint threadId);
 
   [DllImport("kernel32.dll")]
   private static extern uint SuspendThread(IntPtr thread);
@@ -437,41 +417,36 @@ internal sealed class CpuSampler {
 
   [DllImport("ntdll.dll")]
   private static extern IntPtr RtlVirtualUnwind(
-      uint handlerType, ulong imageBase, ulong controlPc,
-      IntPtr functionEntry, IntPtr contextRecord, out IntPtr handlerData,
-      out ulong establisherFrame, IntPtr contextPointers
+      uint handlerType, ulong imageBase, ulong controlPc, IntPtr functionEntry,
+      IntPtr contextRecord, out IntPtr handlerData, out ulong establisherFrame,
+      IntPtr contextPointers
   );
 
   [DllImport("kernel32.dll")]
   private static extern bool CloseHandle(IntPtr handle);
 
   [DllImport("kernel32.dll")]
-  private static extern bool QueryThreadCycleTime(
-      IntPtr thread, out ulong cycleTime
-  );
+  private static extern bool
+  QueryThreadCycleTime(IntPtr thread, out ulong cycleTime);
 
   [DllImport("kernel32.dll")]
-  private static extern int GetThreadDescription(
-      IntPtr thread, out IntPtr description
-  );
+  private static extern int
+  GetThreadDescription(IntPtr thread, out IntPtr description);
 
   [DllImport("kernel32.dll")]
   private static extern IntPtr LocalFree(IntPtr memory);
 
   [DllImport("kernel32.dll", SetLastError = true)]
-  private static extern IntPtr CreateToolhelp32Snapshot(
-      uint flags, uint processId
-  );
+  private static extern IntPtr
+  CreateToolhelp32Snapshot(uint flags, uint processId);
 
   [DllImport("kernel32.dll", SetLastError = true)]
-  private static extern bool Thread32First(
-      IntPtr snapshot, ref ThreadEntry32 entry
-  );
+  private static extern bool
+  Thread32First(IntPtr snapshot, ref ThreadEntry32 entry);
 
   [DllImport("kernel32.dll", SetLastError = true)]
-  private static extern bool Thread32Next(
-      IntPtr snapshot, ref ThreadEntry32 entry
-  );
+  private static extern bool
+  Thread32Next(IntPtr snapshot, ref ThreadEntry32 entry);
 
   [StructLayout(LayoutKind.Sequential)]
   private struct ThreadEntry32 {

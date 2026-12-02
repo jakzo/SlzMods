@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Sst.Common.Boneworks;
 using UnityEngine.SceneManagement;
 
 namespace Sst.BoneworksFrameFix;
@@ -10,7 +11,8 @@ internal static class CutsceneSkip {
       if (Mod.Instance?.StandardizeCutsceneSkips != true)
         return false;
       var scene = SceneManager.GetActiveScene().buildIndex;
-      return scene == 2 || scene == 12;
+      return scene == SceneIndices.IntroCutscene ||
+          scene == SceneIndices.SecondCutscene;
     }
   }
 

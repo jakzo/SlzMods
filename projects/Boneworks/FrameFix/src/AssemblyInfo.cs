@@ -13,11 +13,8 @@ using System.Runtime.InteropServices;
 [assembly:AssemblyFileVersion(Sst.BoneworksFrameFix.AppVersion.Value)]
 [assembly:NeutralResourcesLanguage("en")]
 [assembly:MelonInfo(
-    typeof(Sst.BoneworksFrameFix.Mod),
-    Sst.BoneworksFrameFix.BuildInfo.NAME,
-    Sst.BoneworksFrameFix.AppVersion.Value,
-    Sst.Metadata.AUTHOR,
-    ""
+    typeof(Sst.BoneworksFrameFix.Mod), Sst.BoneworksFrameFix.BuildInfo.NAME,
+    Sst.BoneworksFrameFix.AppVersion.Value, Sst.Metadata.AUTHOR, ""
 )]
 [assembly:MelonGame(Sst.Metadata.DEVELOPER, Sst.Metadata.GAME_BONEWORKS)]
 

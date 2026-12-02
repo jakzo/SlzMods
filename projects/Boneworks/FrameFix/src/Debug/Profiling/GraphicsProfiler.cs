@@ -71,13 +71,11 @@ internal sealed class GraphicsProfileResult {
       GraphicsPendingWorkSample[] pendingWork, int pendingWorkCount,
       bool pendingWorkHookInstalled, long graphicsDeviceAddress,
       long pendingWorkTargetAddress, long unityPlayerBaseAddress,
-      GraphicsAdapterInfo[] adapters,
-      GpuEngineCounterInfo[] engineCounters,
+      GraphicsAdapterInfo[] adapters, GpuEngineCounterInfo[] engineCounters,
       GpuEngineSample[] engineSamples, int engineSampleCount,
       int engineSampleTicks, string engineSamplerStatus,
-      long steamVrAdapterLuid, string unityDeviceName,
-      string unityDeviceVendor, string unityDeviceVersion,
-      int unityDeviceVendorId, int unityDeviceId,
+      long steamVrAdapterLuid, string unityDeviceName, string unityDeviceVendor,
+      string unityDeviceVersion, int unityDeviceVendorId, int unityDeviceId,
       int unityGraphicsMemoryMb, bool unityGraphicsMultiThreaded
   ) {
     PendingWork = pendingWork;
@@ -117,24 +115,20 @@ internal static class GraphicsProfiler {
   private delegate IntPtr GetGraphicsDeviceDelegate();
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-  private delegate void PendingWorkDelegate(
-      IntPtr device, int completionTargetSerial
-  );
+  private delegate void
+  PendingWorkDelegate(IntPtr device, int completionTargetSerial);
 
   private sealed class LiveGpuCounter {
     public readonly IntPtr Handle;
     public readonly GpuEngineCounterInfo Info;
 
-    public LiveGpuCounter(
-        IntPtr handle, GpuEngineCounterInfo info
-    ) {
+    public LiveGpuCounter(IntPtr handle, GpuEngineCounterInfo info) {
       Handle = handle;
       Info = info;
     }
   }
 
-  private static GraphicsAdapterInfo[] _adapters =
-      new GraphicsAdapterInfo[0];
+  private static GraphicsAdapterInfo[] _adapters = new GraphicsAdapterInfo[0];
   private static PendingWorkDelegate _hookDelegate;
   private static PendingWorkDelegate _original;
   private static NativeDetour _detour;
@@ -176,8 +170,8 @@ internal static class GraphicsProfiler {
     }
   }
 
-  public static bool IsInternalThread(int threadId) =>
-      threadId != 0 && threadId == _gpuSamplerThreadId;
+  public static bool IsInternalThread(int threadId
+  ) => threadId != 0 && threadId == _gpuSamplerThreadId;
 
   public static void Start(int mainThreadId, float maximumSeconds) {
     StopInternal(false);
@@ -194,15 +188,10 @@ internal static class GraphicsProfiler {
     _steamVrAdapterLuid = ReadSteamVrAdapterLuid();
 
     var seconds = Math.Max(1.0, Math.Min(maximumSeconds, 1800.0));
-    _pendingWork = new GraphicsPendingWorkSample[
-        (int)Math.Min(262144.0, Math.Ceiling(seconds * 180.0))
-    ];
-    _gpuSamples = new GpuEngineSample[
-        (int)Math.Min(
-            262144.0,
-            Math.Ceiling(seconds * GpuSamplesPerSecond * 8.0)
-        )
-    ];
+    _pendingWork = new GraphicsPendingWorkSample[(int
+    )Math.Min(262144.0, Math.Ceiling(seconds * 180.0))];
+    _gpuSamples = new GpuEngineSample[(int
+    )Math.Min(262144.0, Math.Ceiling(seconds * GpuSamplesPerSecond * 8.0))];
 
     InstallPendingWorkHook();
     _capturing = true;
@@ -211,13 +200,12 @@ internal static class GraphicsProfiler {
 
   public static GraphicsProfileResult Stop() => StopInternal(true);
 
-  public static GraphicsProfileResult EmptyResult() =>
-      new GraphicsProfileResult(
-          new GraphicsPendingWorkSample[0], 0, false, 0, 0, 0,
-          new GraphicsAdapterInfo[0], new GpuEngineCounterInfo[0],
-          new GpuEngineSample[0], 0, 0, "disabled", 0,
-          "", "", "", 0, 0, 0, false
-      );
+  public static GraphicsProfileResult
+  EmptyResult() => new GraphicsProfileResult(
+      new GraphicsPendingWorkSample[0], 0, false, 0, 0, 0,
+      new GraphicsAdapterInfo[0], new GpuEngineCounterInfo[0],
+      new GpuEngineSample[0], 0, 0, "disabled", 0, "", "", "", 0, 0, 0, false
+  );
 
   public static void Shutdown() { StopInternal(false); }
 
@@ -234,8 +222,7 @@ internal static class GraphicsProfiler {
     return new GraphicsProfileResult(
         keepResult ? _pendingWork : new GraphicsPendingWorkSample[0],
         keepResult ? Math.Min(_pendingWorkCount, _pendingWork.Length) : 0,
-        keepResult && _hookInstalled,
-        keepResult ? _graphicsDeviceAddress : 0,
+        keepResult && _hookInstalled, keepResult ? _graphicsDeviceAddress : 0,
         keepResult ? _pendingWorkTargetAddress : 0,
         keepResult ? _unityPlayerBase : 0,
         keepResult ? _adapters : new GraphicsAdapterInfo[0],
@@ -248,8 +235,7 @@ internal static class GraphicsProfiler {
         keepResult ? _unityDeviceName : "",
         keepResult ? _unityDeviceVendor : "",
         keepResult ? _unityDeviceVersion : "",
-        keepResult ? _unityDeviceVendorId : 0,
-        keepResult ? _unityDeviceId : 0,
+        keepResult ? _unityDeviceVendorId : 0, keepResult ? _unityDeviceId : 0,
         keepResult ? _unityGraphicsMemoryMb : 0,
         keepResult && _unityGraphicsMultiThreaded
     );
@@ -281,12 +267,13 @@ internal static class GraphicsProfiler {
           throw new InvalidOperationException("UnityPlayer.dll is not loaded.");
         using (unityPlayer) {
           _unityPlayerBase = unityPlayer.BaseAddress.ToInt64();
-          var getterAddress = new IntPtr(
-              _unityPlayerBase + GetGraphicsDeviceOffset
-          );
+          var getterAddress =
+              new IntPtr(_unityPlayerBase + GetGraphicsDeviceOffset);
           VerifyBytes(getterAddress, ExpectedGetterPrologue);
-          var getter = Marshal.GetDelegateForFunctionPointer<
-              GetGraphicsDeviceDelegate>(getterAddress);
+          var getter =
+              Marshal.GetDelegateForFunctionPointer<GetGraphicsDeviceDelegate>(
+                  getterAddress
+              );
           var device = getter();
           if (device == IntPtr.Zero)
             throw new InvalidOperationException(
@@ -297,9 +284,7 @@ internal static class GraphicsProfiler {
             throw new InvalidOperationException(
                 "Unity's graphics-device vtable is null."
             );
-          var target = Marshal.ReadIntPtr(
-              vtable, PendingWorkVirtualSlotOffset
-          );
+          var target = Marshal.ReadIntPtr(vtable, PendingWorkVirtualSlotOffset);
           var targetAddress = target.ToInt64();
           var moduleEnd = _unityPlayerBase + unityPlayer.ModuleMemorySize;
           if (targetAddress < _unityPlayerBase || targetAddress >= moduleEnd)
@@ -310,7 +295,7 @@ internal static class GraphicsProfiler {
           _graphicsDeviceAddress = device.ToInt64();
           _pendingWorkTargetAddress = targetAddress;
           _hookDelegate = HookPendingWork;
-          var config = new NativeDetourConfig {ManualApply = true};
+          var config = new NativeDetourConfig { ManualApply = true };
           _detour = new NativeDetour(target, _hookDelegate, config);
           _original = _detour.GenerateTrampoline<PendingWorkDelegate>();
           _detour.Apply();
@@ -332,9 +317,9 @@ internal static class GraphicsProfiler {
     }
   }
 
-  private static void HookPendingWork(IntPtr device, int completionTargetSerial) {
-    if (!_capturing ||
-        CpuSampler.GetCurrentNativeThreadId() != _mainThreadId) {
+  private static void
+  HookPendingWork(IntPtr device, int completionTargetSerial) {
+    if (!_capturing || CpuSampler.GetCurrentNativeThreadId() != _mainThreadId) {
       _original(device, completionTargetSerial);
       return;
     }
@@ -378,8 +363,7 @@ internal static class GraphicsProfiler {
       _unityGraphicsMultiThreaded = SystemInfo.graphicsMultiThreaded;
     } catch (Exception exception) {
       MelonLogger.Warning(
-          "Could not read Unity graphics-device identity: " +
-          exception.Message
+          "Could not read Unity graphics-device identity: " + exception.Message
       );
     }
   }
@@ -392,8 +376,7 @@ internal static class GraphicsProfiler {
       var error = ETrackedPropertyError.TrackedProp_Success;
       return unchecked((long)system.GetUint64TrackedDeviceProperty(
           OpenVR.k_unTrackedDeviceIndex_Hmd,
-          ETrackedDeviceProperty.Prop_GraphicsAdapterLuid_Uint64,
-          ref error
+          ETrackedDeviceProperty.Prop_GraphicsAdapterLuid_Uint64, ref error
       ));
     } catch {
       return 0;
@@ -430,14 +413,14 @@ internal static class GraphicsProfiler {
       while (_gpuSamplerRunning && _gpuSampleCount < _gpuSamples.Length) {
         var timestamp = Stopwatch.GetTimestamp();
         Interlocked.Increment(ref _gpuSampleTicks);
-        if (_gpuQuery == IntPtr.Zero ||
-            PdhCollectQueryData(_gpuQuery) != 0)
+        if (_gpuQuery == IntPtr.Zero || PdhCollectQueryData(_gpuQuery) != 0)
           break;
         for (var i = 0; i < _gpuCounters.Length; i++) {
           if (PdhGetFormattedCounterValue(
-                  _gpuCounters[i].Handle, PdhFormatDouble,
-                  out _, out var counterValue
-              ) != 0 || counterValue.Status != 0)
+                  _gpuCounters[i].Handle, PdhFormatDouble, out _,
+                  out var counterValue
+              ) != 0 ||
+              counterValue.Status != 0)
             continue;
           var value = unchecked((float)counterValue.DoubleValue);
           if (value < 0.01f)
@@ -462,17 +445,15 @@ internal static class GraphicsProfiler {
     } catch (Exception exception) {
       _gpuSamplerStatus = exception.GetType().Name + ": " + exception.Message;
       MelonLogger.Warning(
-          "Windows GPU-engine sampling is unavailable: " +
-          exception.Message
+          "Windows GPU-engine sampling is unavailable: " + exception.Message
       );
     }
   }
 
   private static void RefreshGpuCounters() {
     DisposeGpuCounters();
-    var wildcard = "\\GPU Engine(*pid_" +
-                   Process.GetCurrentProcess().Id +
-                   "*)\\Utilization Percentage";
+    var wildcard = "\\GPU Engine(*pid_" + Process.GetCurrentProcess().Id +
+        "*)\\Utilization Percentage";
     var paths = ExpandPdhWildcard(wildcard);
     Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
     var status = PdhOpenQuery(null, IntPtr.Zero, out _gpuQuery);
@@ -484,14 +465,14 @@ internal static class GraphicsProfiler {
     for (var i = 0; i < paths.Length && counters.Count < MaximumGpuCounters;
          i++) {
       var path = paths[i];
-      status = PdhAddEnglishCounter(
-          _gpuQuery, path, IntPtr.Zero, out var handle
-      );
+      status =
+          PdhAddEnglishCounter(_gpuQuery, path, IntPtr.Zero, out var handle);
       if (status != 0 || handle == IntPtr.Zero)
         continue;
       var name = ExtractPdhInstance(path);
       counters.Add(new LiveGpuCounter(
-          handle, new GpuEngineCounterInfo {
+          handle,
+          new GpuEngineCounterInfo {
             InstanceName = name,
             EngineType = ParseEngineType(name),
             LuidText = ParseLuidText(name),
@@ -506,26 +487,22 @@ internal static class GraphicsProfiler {
 
   private static string[] ExpandPdhWildcard(string wildcard) {
     uint length = 0;
-    var status = PdhExpandWildCardPath(
-        null, wildcard, IntPtr.Zero, ref length, 0
-    );
+    var status =
+        PdhExpandWildCardPath(null, wildcard, IntPtr.Zero, ref length, 0);
     if (status != PdhMoreData && status != 0)
       return new string[0];
     if (length == 0)
       return new string[0];
     var buffer = Marshal.AllocHGlobal(unchecked((int)length * 2));
     try {
-      status = PdhExpandWildCardPath(
-          null, wildcard, buffer, ref length, 0
-      );
+      status = PdhExpandWildCardPath(null, wildcard, buffer, ref length, 0);
       if (status != 0)
         return new string[0];
       var paths = new List<string>();
       var offset = 0;
       while (offset < length) {
-        var path = Marshal.PtrToStringUni(
-            new IntPtr(buffer.ToInt64() + offset * 2)
-        );
+        var path =
+            Marshal.PtrToStringUni(new IntPtr(buffer.ToInt64() + offset * 2));
         if (string.IsNullOrEmpty(path))
           break;
         paths.Add(path);
@@ -547,24 +524,20 @@ internal static class GraphicsProfiler {
 
   private static string ParseEngineType(string instance) {
     const string marker = "engtype_";
-    var offset = instance.IndexOf(
-        marker, StringComparison.OrdinalIgnoreCase
-    );
+    var offset = instance.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
     return offset < 0 ? "" : instance.Substring(offset + marker.Length);
   }
 
   private static string ParseLuidText(string instance) {
     const string marker = "luid_";
-    var offset = instance.IndexOf(
-        marker, StringComparison.OrdinalIgnoreCase
-    );
+    var offset = instance.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
     if (offset < 0)
       return "";
     offset += marker.Length;
-    var end = instance.IndexOf("_phys_", offset, StringComparison.OrdinalIgnoreCase);
-    return end < 0
-        ? instance.Substring(offset)
-        : instance.Substring(offset, end - offset);
+    var end =
+        instance.IndexOf("_phys_", offset, StringComparison.OrdinalIgnoreCase);
+    return end < 0 ? instance.Substring(offset)
+                   : instance.Substring(offset, end - offset);
   }
 
   private static long ParseLuid(string instance) {
@@ -575,7 +548,8 @@ internal static class GraphicsProfiler {
     if (!uint.TryParse(
             parts[0].Replace("0x", ""), NumberStyles.HexNumber,
             CultureInfo.InvariantCulture, out var high
-        ) || !uint.TryParse(
+        ) ||
+        !uint.TryParse(
             parts[1].Replace("0x", ""), NumberStyles.HexNumber,
             CultureInfo.InvariantCulture, out var low
         ))
@@ -617,7 +591,7 @@ internal static class GraphicsProfiler {
             DeviceId = description.DeviceId,
             DedicatedVideoMemory = description.DedicatedVideoMemory.ToUInt64(),
             Luid = ((long)description.AdapterLuid.HighPart << 32) |
-                   description.AdapterLuid.LowPart,
+                description.AdapterLuid.LowPart,
           });
         } finally {
           Marshal.Release(adapter);
@@ -668,8 +642,10 @@ internal static class GraphicsProfiler {
 
   [StructLayout(LayoutKind.Explicit)]
   private struct PdhFormattedCounterValue {
-    [FieldOffset(0)] public uint Status;
-    [FieldOffset(8)] public double DoubleValue;
+    [FieldOffset(0)]
+    public uint Status;
+    [FieldOffset(8)]
+    public double DoubleValue;
   }
 
   [StructLayout(LayoutKind.Sequential)]
@@ -694,19 +670,16 @@ internal static class GraphicsProfiler {
   }
 
   [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-  private delegate int EnumAdapters1Delegate(
-      IntPtr factory, uint adapterIndex, out IntPtr adapter
-  );
+  private delegate int
+  EnumAdapters1Delegate(IntPtr factory, uint adapterIndex, out IntPtr adapter);
 
   [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-  private delegate int GetDesc1Delegate(
-      IntPtr adapter, out DxgiAdapterDescription1 description
-  );
+  private delegate int
+  GetDesc1Delegate(IntPtr adapter, out DxgiAdapterDescription1 description);
 
   [DllImport("dxgi.dll", CallingConvention = CallingConvention.StdCall)]
-  private static extern int CreateDXGIFactory1(
-      ref Guid interfaceId, out IntPtr factory
-  );
+  private static extern int
+  CreateDXGIFactory1(ref Guid interfaceId, out IntPtr factory);
 
   [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
   private static extern int PdhExpandWildCardPath(
@@ -715,14 +688,12 @@ internal static class GraphicsProfiler {
   );
 
   [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
-  private static extern int PdhOpenQuery(
-      string dataSource, IntPtr userData, out IntPtr query
-  );
+  private static extern int
+  PdhOpenQuery(string dataSource, IntPtr userData, out IntPtr query);
 
   [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
   private static extern int PdhAddEnglishCounter(
-      IntPtr query, string fullCounterPath, IntPtr userData,
-      out IntPtr counter
+      IntPtr query, string fullCounterPath, IntPtr userData, out IntPtr counter
   );
 
   [DllImport("pdh.dll")]

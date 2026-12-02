@@ -8,15 +8,13 @@ using Valve.VR;
 namespace Sst.BoneworksFrameFix;
 
 internal static class JumpButtonTiming {
-  public static BaseController Controller(ControllerRig rig) =>
-      !rig ? null : rig.isRightHanded
-          ? rig.rightController
-          : rig.leftController;
+  public static BaseController Controller(ControllerRig rig) => !rig ? null
+      : rig.isRightHanded ? rig.rightController
+                          : rig.leftController;
 
-  public static bool UsesAButton(BaseController controller) =>
-      controller && controller.controllerType !=
-      ControllerInfo.Type.VIVE_WANDS && controller.controllerType !=
-      ControllerInfo.Type.UNDEFINED;
+  public static bool UsesAButton(BaseController controller
+  ) => controller && controller.controllerType != ControllerInfo.Type.VIVE_WANDS
+      && controller.controllerType != ControllerInfo.Type.UNDEFINED;
 
   public static SteamVR_Action_Boolean Action(BaseController controller) {
     if (!UsesAButton(controller))
@@ -26,10 +24,9 @@ internal static class JumpButtonTiming {
         : SteamVR_Actions.default_AClick;
   }
 
-  public static SteamVR_Input_Sources Source(ControllerRig rig) =>
-      rig != null && rig.isRightHanded
-          ? SteamVR_Input_Sources.RightHand
-          : SteamVR_Input_Sources.LeftHand;
+  public static SteamVR_Input_Sources Source(ControllerRig rig
+  ) => rig != null && rig.isRightHanded ? SteamVR_Input_Sources.RightHand
+                                        : SteamVR_Input_Sources.LeftHand;
 
   public static float ReadChangedTime(ControllerRig rig) {
     try {
@@ -59,8 +56,7 @@ internal static class JumpButtonTiming {
       timestamp = observedTimestamp;
       return false;
     }
-    timestamp = observedTimestamp -
-        (long)Math.Round(age * Stopwatch.Frequency);
+    timestamp = observedTimestamp - (long)Math.Round(age * Stopwatch.Frequency);
     return true;
   }
 

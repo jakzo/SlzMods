@@ -99,7 +99,10 @@ jobs:
         run: dotnet script ./scripts/Release.csx -- "$env:GAME" "$env:PROJECT" "$env:VERSION_BUMP_TYPE" "$env:CHANGELOG_DESCRIPTION"
 
       - name: Build
-        run: nuget restore && dotnet build --configuration Release
+        env:
+          GAME: ${{ matrix.changeset.game }}
+          PROJECT: ${{ matrix.changeset.project }}
+        run: ./scripts/ci-project.ps1 -Game "$env:GAME" -Project "$env:PROJECT" -Action Build -Configuration Release
 
       - name: Release to Thunderstore
         if: steps.bump_version.outputs.release_thunderstore == 'true'
@@ -118,8 +121,7 @@ jobs:
           PROJECT: ${{ matrix.changeset.project }}
           NEW_VERSION: ${{ steps.bump_version.outputs.new_version }}
         run: |
-          node ./scripts/release-to-github.mjs "$env:GAME" "$env:PROJECT"
-          Compress-Archive -Path "./projects/$env:GAME/$env:PROJECT/dist/build/*" -DestinationPath "./projects/$env:GAME/$env:PROJECT/dist/$env:GAME-$env:PROJECT-$env:NEW_VERSION.zip" -Verbose
+          ./scripts/ci-project.ps1 -Game "$env:GAME" -Project "$env:PROJECT" -Action Package -Configuration Release
 
       - name: Copy LiveSplit build for commit
         if: steps.bump_version.outputs.release_livesplit == 'true'

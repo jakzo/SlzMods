@@ -19,16 +19,26 @@ internal static class ActionCatalog {
         sources.Add(handle);
     }
     var entries = new List<ActionDescriptor>();
-    foreach (var action in SteamVR_Input.actionsBoolean) Add(entries, sources, action.handle, true);
-    foreach (var action in SteamVR_Input.actionsSingle) Add(entries, sources, action.handle, false);
-    foreach (var action in SteamVR_Input.actionsVector2) Add(entries, sources, action.handle, false);
-    foreach (var action in SteamVR_Input.actionsVector3) Add(entries, sources, action.handle, false);
+    foreach (var action in SteamVR_Input.actionsBoolean)
+      Add(entries, sources, action.handle, true);
+    foreach (var action in SteamVR_Input.actionsSingle)
+      Add(entries, sources, action.handle, false);
+    foreach (var action in SteamVR_Input.actionsVector2)
+      Add(entries, sources, action.handle, false);
+    foreach (var action in SteamVR_Input.actionsVector3)
+      Add(entries, sources, action.handle, false);
     return entries.ToArray();
   }
 
-  private static void Add(List<ActionDescriptor> entries, HashSet<ulong> sources, ulong action, bool digital) {
-    if (action == 0) return;
+  private static void
+  Add(List<ActionDescriptor> entries, HashSet<ulong> sources, ulong action,
+      bool digital) {
+    if (action == 0)
+      return;
     foreach (var source in sources)
-      entries.Add(new ActionDescriptor { Key = new ActionKey { Action = action, Source = source }, Digital = digital });
+      entries.Add(new ActionDescriptor {
+        Key = new ActionKey { Action = action, Source = source },
+        Digital = digital
+      });
   }
 }

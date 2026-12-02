@@ -81,8 +81,8 @@ internal static class PlayerLoopPhaseProfiler {
       if (inserted < minimumExpected) {
         MelonLogger.Warning(
             "Expected at least " + minimumExpected +
-            " PlayerLoop probes but inserted " +
-            inserted + "; phase context is incomplete."
+            " PlayerLoop probes but inserted " + inserted +
+            "; phase context is incomplete."
         );
       }
       _instrumentedLoop = loop;
@@ -104,9 +104,8 @@ internal static class PlayerLoopPhaseProfiler {
     return Expand(flat, ref offset);
   }
 
-  private static PlayerLoopSystem Expand(
-      Il2CppReferenceArray<PlayerLoopSystemInternal> flat, ref int offset
-  ) {
+  private static PlayerLoopSystem
+  Expand(Il2CppReferenceArray<PlayerLoopSystemInternal> flat, ref int offset) {
     var index = offset;
     var source = flat[offset++];
     var result = new PlayerLoopSystem {
@@ -123,17 +122,14 @@ internal static class PlayerLoopPhaseProfiler {
     var expanded = new List<PlayerLoopSystem>();
     while (offset <= end)
       expanded.Add(Expand(flat, ref offset));
-    var children =
-        new Il2CppReferenceArray<PlayerLoopSystem>(expanded.Count);
+    var children = new Il2CppReferenceArray<PlayerLoopSystem>(expanded.Count);
     for (var i = 0; i < expanded.Count; i++)
       children[i] = expanded[i];
     result.subSystemList = children;
     return result;
   }
 
-  private static void SetLoopWithoutStrippedConverters(
-      PlayerLoopSystem loop
-  ) {
+  private static void SetLoopWithoutStrippedConverters(PlayerLoopSystem loop) {
     var flattened = new List<PlayerLoopSystemInternal>();
     Flatten(loop, flattened);
     var array =
@@ -143,9 +139,8 @@ internal static class PlayerLoopPhaseProfiler {
     PlayerLoop.SetPlayerLoopInternal(array);
   }
 
-  private static void Flatten(
-      PlayerLoopSystem source, List<PlayerLoopSystemInternal> output
-  ) {
+  private static void
+  Flatten(PlayerLoopSystem source, List<PlayerLoopSystemInternal> output) {
     var children = source.subSystemList;
     var index = output.Count;
     output.Add(new PlayerLoopSystemInternal {
@@ -183,77 +178,73 @@ internal static class PlayerLoopPhaseProfiler {
         count++;
       }
     }
-    var replacement =
-        new Il2CppReferenceArray<PlayerLoopSystem>(output.Count);
+    var replacement = new Il2CppReferenceArray<PlayerLoopSystem>(output.Count);
     for (var i = 0; i < output.Count; i++)
       replacement[i] = output[i];
     parent.subSystemList = replacement;
   }
 
-  private static bool TryGetPhase(
-      string typeName, out PlayerLoopPhase phase
-  ) {
+  private static bool TryGetPhase(string typeName, out PlayerLoopPhase phase) {
     switch (typeName) {
-      case InitializationType:
-        phase = PlayerLoopPhase.Initialization;
-        return true;
-      case EarlyUpdateType:
-        phase = PlayerLoopPhase.EarlyUpdate;
-        return true;
-      case FixedUpdateType:
-        phase = PlayerLoopPhase.FixedUpdate;
-        return true;
-      case PhysicsType:
-        phase = PlayerLoopPhase.PhysicsFixedUpdate;
-        return true;
-      case ScriptType:
-        phase = PlayerLoopPhase.ScriptFixedUpdate;
-        return true;
-      case FixedClearLinesType:
-        phase = PlayerLoopPhase.FixedUpdateClearLines;
-        return true;
-      case DirectorFixedType:
-        phase = PlayerLoopPhase.DirectorFixedUpdate;
-        return true;
-      case DelayedFixedType:
-        phase = PlayerLoopPhase.ScriptRunDelayedFixedFrameRate;
-        return true;
-      case NewInputFixedType:
-        phase = PlayerLoopPhase.NewInputFixedUpdate;
-        return true;
-      case Physics2DType:
-        phase = PlayerLoopPhase.Physics2DFixedUpdate;
-        return true;
-      case DirectorPostPhysicsType:
-        phase = PlayerLoopPhase.DirectorFixedUpdatePostPhysics;
-        return true;
-      case LegacyAnimationType:
-        phase = PlayerLoopPhase.LegacyFixedAnimationUpdate;
-        return true;
-      case XrFixedType:
-        phase = PlayerLoopPhase.XRFixedUpdate;
-        return true;
-      case PreUpdateType:
-        phase = PlayerLoopPhase.PreUpdate;
-        return true;
-      case UpdateType:
-        phase = PlayerLoopPhase.Update;
-        return true;
-      case PreLateUpdateType:
-        phase = PlayerLoopPhase.PreLateUpdate;
-        return true;
-      case PostLateUpdateType:
-        phase = PlayerLoopPhase.PostLateUpdate;
-        return true;
-      default:
-        phase = default(PlayerLoopPhase);
-        return false;
+    case InitializationType:
+      phase = PlayerLoopPhase.Initialization;
+      return true;
+    case EarlyUpdateType:
+      phase = PlayerLoopPhase.EarlyUpdate;
+      return true;
+    case FixedUpdateType:
+      phase = PlayerLoopPhase.FixedUpdate;
+      return true;
+    case PhysicsType:
+      phase = PlayerLoopPhase.PhysicsFixedUpdate;
+      return true;
+    case ScriptType:
+      phase = PlayerLoopPhase.ScriptFixedUpdate;
+      return true;
+    case FixedClearLinesType:
+      phase = PlayerLoopPhase.FixedUpdateClearLines;
+      return true;
+    case DirectorFixedType:
+      phase = PlayerLoopPhase.DirectorFixedUpdate;
+      return true;
+    case DelayedFixedType:
+      phase = PlayerLoopPhase.ScriptRunDelayedFixedFrameRate;
+      return true;
+    case NewInputFixedType:
+      phase = PlayerLoopPhase.NewInputFixedUpdate;
+      return true;
+    case Physics2DType:
+      phase = PlayerLoopPhase.Physics2DFixedUpdate;
+      return true;
+    case DirectorPostPhysicsType:
+      phase = PlayerLoopPhase.DirectorFixedUpdatePostPhysics;
+      return true;
+    case LegacyAnimationType:
+      phase = PlayerLoopPhase.LegacyFixedAnimationUpdate;
+      return true;
+    case XrFixedType:
+      phase = PlayerLoopPhase.XRFixedUpdate;
+      return true;
+    case PreUpdateType:
+      phase = PlayerLoopPhase.PreUpdate;
+      return true;
+    case UpdateType:
+      phase = PlayerLoopPhase.Update;
+      return true;
+    case PreLateUpdateType:
+      phase = PlayerLoopPhase.PreLateUpdate;
+      return true;
+    case PostLateUpdateType:
+      phase = PlayerLoopPhase.PostLateUpdate;
+      return true;
+    default:
+      phase = default(PlayerLoopPhase);
+      return false;
     }
   }
 
-  private static PlayerLoopSystem CreateProbe(
-      PlayerLoopSystem target, PlayerLoopPhase phase, bool begin
-  ) {
+  private static PlayerLoopSystem
+  CreateProbe(PlayerLoopSystem target, PlayerLoopPhase phase, bool begin) {
     Action callback = begin
         ? (Action)(() => PerformanceCapture.BeginPlayerLoopPhase(phase))
         : () => PerformanceCapture.EndPlayerLoopPhase(phase);

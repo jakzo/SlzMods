@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../common/Boneworks/SceneIndices.cs" Link="SceneIndices.cs" />
     <Compile Include="../../projects/Boneworks/FrameFix/src/Tracking/ActionEdgeHistory.cs" Link="ActionEdgeHistory.cs" />
     <Compile Include="../../projects/Boneworks/FrameFix/src/Tracking/ActionFrameCursor.cs" Link="ActionFrameCursor.cs" />
     <Compile Include="../../projects/Boneworks/FrameFix/src/CutsceneSkip.cs" Link="CutsceneSkip.cs" />

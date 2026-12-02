@@ -23,8 +23,8 @@ internal sealed class MonoGcProfileResult {
   public readonly string Status;
 
   public MonoGcProfileResult(
-      MonoGcEventSample[] events, int eventCount,
-      bool callbackInstalled, string status
+      MonoGcEventSample[] events, int eventCount, bool callbackInstalled,
+      string status
   ) {
     Events = events;
     EventCount = eventCount;
@@ -37,9 +37,8 @@ internal static class MonoGcProfiler {
   private const string MonoLibrary = "mono-2.0-bdwgc";
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-  private delegate void GcEventCallback(
-      IntPtr profiler, int gcEvent, uint generation, bool serial
-  );
+  private delegate void
+  GcEventCallback(IntPtr profiler, int gcEvent, uint generation, bool serial);
 
   private static readonly GcEventCallback Callback = OnGcEvent;
   private static IntPtr _handle;
@@ -53,14 +52,15 @@ internal static class MonoGcProfiler {
     _capturing = false;
     _eventCount = 0;
     var seconds = Math.Max(1.0, Math.Min(maximumSeconds, 1800.0));
-    _events = new MonoGcEventSample[
-        (int)Math.Min(65536.0, Math.Ceiling(seconds * 64.0))
-    ];
+    _events = new MonoGcEventSample[(int
+    )Math.Min(65536.0, Math.Ceiling(seconds * 64.0))];
     try {
       if (_handle == IntPtr.Zero)
         _handle = mono_profiler_create(IntPtr.Zero);
       if (_handle == IntPtr.Zero)
-        throw new InvalidOperationException("mono_profiler_create returned null.");
+        throw new InvalidOperationException(
+            "mono_profiler_create returned null."
+        );
       mono_profiler_set_gc_event_callback(_handle, Callback);
       _callbackInstalled = true;
       _status = "active";
@@ -68,7 +68,9 @@ internal static class MonoGcProfiler {
     } catch (Exception exception) {
       _callbackInstalled = false;
       _status = exception.GetType().Name + ": " + exception.Message;
-      MelonLogger.Warning("Could not install Mono GC event callback: " + _status);
+      MelonLogger.Warning(
+          "Could not install Mono GC event callback: " + _status
+      );
     }
   }
 
@@ -81,9 +83,7 @@ internal static class MonoGcProfiler {
   }
 
   public static MonoGcProfileResult EmptyResult() =>
-      new MonoGcProfileResult(
-          new MonoGcEventSample[0], 0, false, "disabled"
-      );
+      new MonoGcProfileResult(new MonoGcEventSample[0], 0, false, "disabled");
 
   public static long HeapSize {
     get {
@@ -115,25 +115,37 @@ internal static class MonoGcProfiler {
 
   public static string EventName(int gcEvent) {
     switch (gcEvent) {
-      case 0: return "Start";
-      case 1: return "MarkStart";
-      case 2: return "MarkEnd";
-      case 3: return "ReclaimStart";
-      case 4: return "ReclaimEnd";
-      case 5: return "End";
-      case 6: return "PreStopWorld";
-      case 7: return "PostStopWorld";
-      case 8: return "PreStartWorld";
-      case 9: return "PostStartWorld";
-      case 10: return "PreStopWorldLocked";
-      case 11: return "PostStartWorldUnlocked";
-      default: return "Event" + gcEvent;
+    case 0:
+      return "Start";
+    case 1:
+      return "MarkStart";
+    case 2:
+      return "MarkEnd";
+    case 3:
+      return "ReclaimStart";
+    case 4:
+      return "ReclaimEnd";
+    case 5:
+      return "End";
+    case 6:
+      return "PreStopWorld";
+    case 7:
+      return "PostStopWorld";
+    case 8:
+      return "PreStartWorld";
+    case 9:
+      return "PostStartWorld";
+    case 10:
+      return "PreStopWorldLocked";
+    case 11:
+      return "PostStartWorldUnlocked";
+    default:
+      return "Event" + gcEvent;
     }
   }
 
-  private static void OnGcEvent(
-      IntPtr profiler, int gcEvent, uint generation, bool serial
-  ) {
+  private static void
+  OnGcEvent(IntPtr profiler, int gcEvent, uint generation, bool serial) {
     if (!_capturing)
       return;
     var index = Interlocked.Increment(ref _eventCount) - 1;
@@ -153,9 +165,8 @@ internal static class MonoGcProfiler {
   private static extern IntPtr mono_profiler_create(IntPtr profiler);
 
   [DllImport(MonoLibrary, CallingConvention = CallingConvention.Cdecl)]
-  private static extern void mono_profiler_set_gc_event_callback(
-      IntPtr handle, GcEventCallback callback
-  );
+  private static extern void
+  mono_profiler_set_gc_event_callback(IntPtr handle, GcEventCallback callback);
 
   [DllImport(MonoLibrary, CallingConvention = CallingConvention.Cdecl)]
   private static extern UIntPtr mono_gc_get_heap_size();

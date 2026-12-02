@@ -42,7 +42,8 @@ internal static class NativePdbSymbolResolver {
             ))
           continue;
         var moduleInfo = Process.GetCurrentProcess().MainModule;
-        foreach (ProcessModule candidate in Process.GetCurrentProcess().Modules) {
+        foreach (ProcessModule candidate in Process.GetCurrentProcess()
+                     .Modules) {
           if (string.Equals(
                   candidate.ModuleName, module.Name,
                   StringComparison.OrdinalIgnoreCase
@@ -54,8 +55,7 @@ internal static class NativePdbSymbolResolver {
         if (SymLoadModuleEx(
                 _process, IntPtr.Zero, moduleInfo.FileName, null,
                 unchecked((ulong)module.Start),
-                unchecked((uint)(module.End - module.Start)),
-                IntPtr.Zero, 0
+                unchecked((uint)(module.End - module.Start)), IntPtr.Zero, 0
             ) != 0)
           loaded++;
       }
@@ -69,11 +69,11 @@ internal static class NativePdbSymbolResolver {
     }
   }
 
-  public static bool TryResolve(
-      long address, NativeModuleRange module, out string name
-  ) {
+  public static bool
+  TryResolve(long address, NativeModuleRange module, out string name) {
     name = null;
-    if (!_initialized || !string.Equals(
+    if (!_initialized ||
+        !string.Equals(
             module.Name, "UnityPlayer.dll", StringComparison.OrdinalIgnoreCase
         ))
       return false;
@@ -93,9 +93,7 @@ internal static class NativePdbSymbolResolver {
                 buffer
             ))
           return false;
-        symbol = (SymbolInfo)Marshal.PtrToStructure(
-            buffer, typeof(SymbolInfo)
-        );
+        symbol = (SymbolInfo)Marshal.PtrToStructure(buffer, typeof(SymbolInfo));
         if ((symbol.Size > 0 && displacement >= symbol.Size) ||
             (symbol.Size == 0 && displacement > 65536))
           return false;
@@ -133,9 +131,8 @@ internal static class NativePdbSymbolResolver {
   }
 
   [DllImport("dbghelp.dll", SetLastError = true)]
-  private static extern bool SymInitialize(
-      IntPtr process, string userSearchPath, bool invadeProcess
-  );
+  private static extern bool
+  SymInitialize(IntPtr process, string userSearchPath, bool invadeProcess);
 
   [DllImport("dbghelp.dll", SetLastError = true)]
   private static extern uint SymSetOptions(uint options);

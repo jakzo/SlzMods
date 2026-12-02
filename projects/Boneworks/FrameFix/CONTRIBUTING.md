@@ -107,7 +107,9 @@ The local packager builds Release and writes `dist/BoneworksFrameFix-<version>.z
 from an explicit allowlist: `Mods/FrameFix.dll`, `README.md` and `CHANGELOG.md`.
 The native backend is already embedded. No PDBs, tests, development helpers,
 references, profiles or investigation notes are included. The script does not
-publish or modify shared release scripts.
+publish. The release workflow uses the project-local `ci.ps1` hook for build and
+package actions. Other projects retain their default behavior; see
+[project release hooks](../../../scripts/CI.md).
 
 To include ZIP content/hash/privacy checks after packaging:
 

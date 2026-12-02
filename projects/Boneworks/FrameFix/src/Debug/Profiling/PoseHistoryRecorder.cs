@@ -39,19 +39,16 @@ internal sealed class PoseHistoryRecorder {
   ) {
     _sampleRate = Math.Max(30, Math.Min(1000, requestedSampleRate));
     _startTimestamp = startTimestamp;
-    _interpolationDelayTicks = Math.Max(
-        0, Math.Min(8, interpolationDelayTicks)
-    );
+    _interpolationDelayTicks =
+        Math.Max(0, Math.Min(8, interpolationDelayTicks));
     var backgroundCapacity = Math.Max(
         1, (int)Math.Ceiling(maximumSeconds * _sampleRate) + _sampleRate
     );
-    var fixedCapacity = Math.Max(
-        1, (int)Math.Ceiling(maximumSeconds * 240f) + 240
-    );
+    var fixedCapacity =
+        Math.Max(1, (int)Math.Ceiling(maximumSeconds * 240f) + 240);
     _backgroundSamples = new PoseHistoryBuffer(backgroundCapacity);
     _fixedSamples = new FixedPoseObservation[fixedCapacity];
-    _resampledFixedSamples =
-        new ResampledFixedPoseObservation[fixedCapacity];
+    _resampledFixedSamples = new ResampledFixedPoseObservation[fixedCapacity];
     _fixedPoses = new Il2CppStructArray<TrackedDevicePose_t>(
         OpenVR.k_unMaxTrackedDeviceCount
     );
@@ -63,16 +60,14 @@ internal sealed class PoseHistoryRecorder {
         _status = "OpenVR system unavailable";
         return;
       }
-      _leftDeviceIndex = ToDeviceIndex(
-          _system.GetTrackedDeviceIndexForControllerRole(
+      _leftDeviceIndex =
+          ToDeviceIndex(_system.GetTrackedDeviceIndexForControllerRole(
               ETrackedControllerRole.LeftHand
-          )
-      );
-      _rightDeviceIndex = ToDeviceIndex(
-          _system.GetTrackedDeviceIndexForControllerRole(
+          ));
+      _rightDeviceIndex =
+          ToDeviceIndex(_system.GetTrackedDeviceIndexForControllerRole(
               ETrackedControllerRole.RightHand
-          )
-      );
+          ));
     } catch (Exception exception) {
       _status = "OpenVR initialization failed: " + exception.Message;
       return;
@@ -90,14 +85,14 @@ internal sealed class PoseHistoryRecorder {
   public static PoseHistoryRecorder Start(
       float maximumSeconds, int requestedSampleRate,
       int interpolationDelayTicks, long startTimestamp
-  ) => new PoseHistoryRecorder(
-      maximumSeconds, requestedSampleRate, interpolationDelayTicks,
-      startTimestamp
-  );
+  ) =>
+      new PoseHistoryRecorder(
+          maximumSeconds, requestedSampleRate, interpolationDelayTicks,
+          startTimestamp
+      );
 
-  public static bool IsInternalThread(int threadId) =>
-      threadId != 0 &&
-      threadId == Volatile.Read(ref _samplerNativeThreadId);
+  public static bool IsInternalThread(int threadId
+  ) => threadId != 0 && threadId == Volatile.Read(ref _samplerNativeThreadId);
 
   public void RecordFixedTick() {
     if (_system == null)
@@ -142,31 +137,27 @@ internal sealed class PoseHistoryRecorder {
     var background = _backgroundSamples.CopyChronological();
     var elapsedTicks = background.Length < 2
         ? 0
-        : background[background.Length - 1].Timestamp -
-          background[0].Timestamp;
+        : background[background.Length - 1].Timestamp - background[0].Timestamp;
     var actualRate = elapsedTicks <= 0
         ? 0.0
-        : (background.Length - 1) * (double)Stopwatch.Frequency /
-          elapsedTicks;
+        : (background.Length - 1) * (double)Stopwatch.Frequency / elapsedTicks;
     return new PoseHistoryResult(
-        background, fixedSamples, resampledFixedSamples,
-        _sampleRate, actualRate, _interpolationDelayTicks,
-        _leftDeviceIndex, _rightDeviceIndex,
-        _queryCount, _queryTicks, _maximumQueryTicks, _queryErrors,
-        _scheduleOverruns, _fixedSamplesDropped, _status
+        background, fixedSamples, resampledFixedSamples, _sampleRate,
+        actualRate, _interpolationDelayTicks, _leftDeviceIndex,
+        _rightDeviceIndex, _queryCount, _queryTicks, _maximumQueryTicks,
+        _queryErrors, _scheduleOverruns, _fixedSamplesDropped, _status
     );
   }
 
-  public static PoseHistoryResult EmptyResult(string status) =>
-      new PoseHistoryResult(
-          new PoseHistorySample[0], new FixedPoseObservation[0],
-          new ResampledFixedPoseObservation[0], 0, 0.0,
-          0, -1, -1, 0, 0, 0, 0, 0, 0, status
-      );
+  public static PoseHistoryResult
+  EmptyResult(string status) => new PoseHistoryResult(
+      new PoseHistorySample[0], new FixedPoseObservation[0],
+      new ResampledFixedPoseObservation[0], 0, 0.0, 0, -1, -1, 0, 0, 0, 0, 0, 0,
+      status
+  );
 
-  private ResampledFixedPoseObservation ResampleFixedTick(
-      PoseHistorySample querySample
-  ) {
+  private ResampledFixedPoseObservation
+  ResampleFixedTick(PoseHistorySample querySample) {
     var observation = new ResampledFixedPoseObservation {
       UnityFrame = Time.frameCount,
       FixedTime = Time.fixedTime,
@@ -178,8 +169,7 @@ internal sealed class PoseHistoryRecorder {
     if (!_fixedTimeMapper.TryMap(
             Time.fixedTime, Stopwatch.Frequency,
             out observation.SimulationTimestamp,
-            out observation.AnchorTimestamp,
-            out observation.AnchorGameTime,
+            out observation.AnchorTimestamp, out observation.AnchorGameTime,
             out observation.AnchorTimeScale
         ))
       return observation;
@@ -202,10 +192,14 @@ internal sealed class PoseHistoryRecorder {
     var span = after.Timestamp - before.Timestamp;
     observation.InterpolationAmount = span <= 0
         ? 0f
-        : (float)Math.Max(0.0, Math.Min(
-            1.0, (observation.TargetTimestamp - before.Timestamp) /
-                 (double)span
-        ));
+        : (float)Math.Max(
+              0.0,
+              Math.Min(
+                  1.0,
+                  (observation.TargetTimestamp - before.Timestamp) /
+                      (double)span
+              )
+          );
     observation.Head = PoseHistoryMath.Interpolate(
         before.Head, after.Head, observation.InterpolationAmount
     );
@@ -220,8 +214,7 @@ internal sealed class PoseHistoryRecorder {
 
   private void ThreadMain() {
     Volatile.Write(
-        ref _samplerNativeThreadId,
-        CpuSampler.GetCurrentNativeThreadId()
+        ref _samplerNativeThreadId, CpuSampler.GetCurrentNativeThreadId()
     );
     try {
       // Valve.VR is an IL2CPP-generated game assembly. A foreign managed
@@ -257,8 +250,7 @@ internal sealed class PoseHistoryRecorder {
   }
 
   private bool TryReadPoses(
-      Il2CppStructArray<TrackedDevicePose_t> poses,
-      out PoseHistorySample sample
+      Il2CppStructArray<TrackedDevicePose_t> poses, out PoseHistorySample sample
   ) {
     var started = Stopwatch.GetTimestamp();
     try {
@@ -288,34 +280,39 @@ internal sealed class PoseHistoryRecorder {
     }
   }
 
-  private static TrackedPoseValue ReadPose(
-      Il2CppStructArray<TrackedDevicePose_t> poses, int deviceIndex
-  ) {
+  private static TrackedPoseValue
+  ReadPose(Il2CppStructArray<TrackedDevicePose_t> poses, int deviceIndex) {
     if (deviceIndex < 0 || deviceIndex >= poses.Length)
       return new TrackedPoseValue();
     var pose = poses[deviceIndex];
     var matrix = pose.mDeviceToAbsoluteTracking;
     return PoseHistoryMath.FromMatrix(
         new PoseMatrix3x4 {
-          M0 = matrix.m0, M1 = matrix.m1, M2 = matrix.m2, M3 = matrix.m3,
-          M4 = matrix.m4, M5 = matrix.m5, M6 = matrix.m6, M7 = matrix.m7,
-          M8 = matrix.m8, M9 = matrix.m9, M10 = matrix.m10,
+          M0 = matrix.m0,
+          M1 = matrix.m1,
+          M2 = matrix.m2,
+          M3 = matrix.m3,
+          M4 = matrix.m4,
+          M5 = matrix.m5,
+          M6 = matrix.m6,
+          M7 = matrix.m7,
+          M8 = matrix.m8,
+          M9 = matrix.m9,
+          M10 = matrix.m10,
           M11 = matrix.m11,
         },
-        pose.bPoseIsValid, pose.bDeviceIsConnected,
-        (int)pose.eTrackingResult
+        pose.bPoseIsValid, pose.bDeviceIsConnected, (int)pose.eTrackingResult
     );
   }
 
-  private static int ToDeviceIndex(uint index) =>
-      index == OpenVR.k_unTrackedDeviceIndexInvalid ? -1 : (int)index;
+  private static int ToDeviceIndex(uint index
+  ) => index == OpenVR.k_unTrackedDeviceIndexInvalid ? -1 : (int)index;
 
   private static void UpdateMaximum(ref long target, long candidate) {
     var current = Interlocked.Read(ref target);
     while (candidate > current) {
-      var previous = Interlocked.CompareExchange(
-          ref target, candidate, current
-      );
+      var previous =
+          Interlocked.CompareExchange(ref target, candidate, current);
       if (previous == current)
         return;
       current = previous;
@@ -345,11 +342,9 @@ internal sealed class PoseHistoryResult {
       FixedPoseObservation[] fixedSamples,
       ResampledFixedPoseObservation[] resampledFixedSamples,
       int requestedSampleRate, double actualSampleRate,
-      int interpolationDelayTicks,
-      int leftDeviceIndex, int rightDeviceIndex,
-      int queryCount, long queryTicks, long maximumQueryTicks,
-      int queryErrors, int scheduleOverruns, int fixedSamplesDropped,
-      string status
+      int interpolationDelayTicks, int leftDeviceIndex, int rightDeviceIndex,
+      int queryCount, long queryTicks, long maximumQueryTicks, int queryErrors,
+      int scheduleOverruns, int fixedSamplesDropped, string status
   ) {
     BackgroundSamples = backgroundSamples;
     FixedSamples = fixedSamples;

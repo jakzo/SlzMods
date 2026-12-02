@@ -45,15 +45,13 @@ internal static class CompletionWaitProfiler {
   };
 
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-  private delegate void CompletionWaitDelegate(
-      IntPtr completionState, int targetCount
-  );
+  private delegate void
+  CompletionWaitDelegate(IntPtr completionState, int targetCount);
 
   private static CompletionWaitDelegate _hookDelegate;
   private static CompletionWaitDelegate _original;
   private static NativeDetour _detour;
-  private static CompletionWaitSample[] _waits =
-      new CompletionWaitSample[0];
+  private static CompletionWaitSample[] _waits = new CompletionWaitSample[0];
   private static int _mainThreadId;
   private static int _waitCount;
   private static volatile int _currentWaitId;
@@ -70,9 +68,7 @@ internal static class CompletionWaitProfiler {
     _currentWaitId = 0;
     _hookInstalled = false;
     var seconds = Math.Max(1.0, Math.Min(maximumSeconds, 1800.0));
-    var capacity = (int)Math.Min(
-        262144.0, Math.Ceiling(seconds * 240.0)
-    );
+    var capacity = (int)Math.Min(262144.0, Math.Ceiling(seconds * 240.0));
     _waits = new CompletionWaitSample[capacity];
     try {
       if (!string.Equals(
@@ -89,7 +85,7 @@ internal static class CompletionWaitProfiler {
       VerifyPrologue(target);
 
       _hookDelegate = HookCompletionWait;
-      var config = new NativeDetourConfig {ManualApply = true};
+      var config = new NativeDetourConfig { ManualApply = true };
       _detour = new NativeDetour(target, _hookDelegate, config);
       _original = _detour.GenerateTrampoline<CompletionWaitDelegate>();
       _detour.Apply();
@@ -118,11 +114,9 @@ internal static class CompletionWaitProfiler {
     );
   }
 
-  private static void HookCompletionWait(
-      IntPtr completionState, int targetCount
-  ) {
-    if (!_capturing ||
-        CpuSampler.GetCurrentNativeThreadId() != _mainThreadId) {
+  private static void
+  HookCompletionWait(IntPtr completionState, int targetCount) {
+    if (!_capturing || CpuSampler.GetCurrentNativeThreadId() != _mainThreadId) {
       _original(completionState, targetCount);
       return;
     }
@@ -138,13 +132,10 @@ internal static class CompletionWaitProfiler {
       Id = index + 1,
       Started = started,
       StateAddress = completionState.ToInt64(),
-      EventHandle = Marshal.ReadIntPtr(
-          completionState, CompletionEventOffset
-      ).ToInt64(),
+      EventHandle =
+          Marshal.ReadIntPtr(completionState, CompletionEventOffset).ToInt64(),
       TargetCount = targetCount,
-      InitialCount = Marshal.ReadInt32(
-          completionState, CompletedCountOffset
-      ),
+      InitialCount = Marshal.ReadInt32(completionState, CompletedCountOffset),
       Phase = PerformanceCapture.CurrentPlayerLoopPhase,
     };
     _waits[index] = sample;
@@ -152,9 +143,8 @@ internal static class CompletionWaitProfiler {
     try {
       _original(completionState, targetCount);
     } finally {
-      sample.FinalCount = Marshal.ReadInt32(
-          completionState, CompletedCountOffset
-      );
+      sample.FinalCount =
+          Marshal.ReadInt32(completionState, CompletedCountOffset);
       sample.DurationTicks = Stopwatch.GetTimestamp() - started;
       _waits[index] = sample;
       _currentWaitId = 0;
@@ -166,8 +156,7 @@ internal static class CompletionWaitProfiler {
       foreach (ProcessModule module in process.Modules) {
         try {
           if (string.Equals(
-                  module.ModuleName, name,
-                  StringComparison.OrdinalIgnoreCase
+                  module.ModuleName, name, StringComparison.OrdinalIgnoreCase
               ))
             return module.BaseAddress;
         } finally {
@@ -203,6 +192,5 @@ internal static class CompletionWaitProfiler {
     _original = null;
     _hookDelegate = null;
   }
-
 }
 #endif

@@ -10,8 +10,7 @@ using RigController = StressLevelZero.Rig.Controller;
 
 namespace Sst.BoneworksFrameFix;
 
-internal sealed partial class FixedUpdatePoseHistory
-{
+internal sealed partial class FixedUpdatePoseHistory {
   private const int HistoryCapacity = 4096;
 
   private static FixedUpdatePoseHistory _instance;
@@ -33,12 +32,14 @@ internal sealed partial class FixedUpdatePoseHistory
   private bool _startFailed;
   private NativeInputBackend _native;
   private bool _ownsNativeRecorder;
-  private readonly NativeInputBackend.HeadSample[] _headSamples = new NativeInputBackend.HeadSample[8192];
+  private readonly NativeInputBackend.HeadSample[] _headSamples =
+      new NativeInputBackend.HeadSample[8192];
   private long _headSamplesDropped;
 
   private int _lastUnityFrame = -1;
   private bool _jumpCatchUpDebt;
-  private readonly BackgroundButtonSampler _buttonSampler = new BackgroundButtonSampler();
+  private readonly BackgroundButtonSampler _buttonSampler =
+      new BackgroundButtonSampler();
   private readonly ButtonHistory _jumpButtons = new ButtonHistory();
   private readonly ButtonHistory _slowMotionButtons = new ButtonHistory();
   private bool _deliveringQueuedJump;
@@ -50,8 +51,7 @@ internal sealed partial class FixedUpdatePoseHistory
   private CurrentFixedPose _current;
   private bool IsActive => _enabled && _running && !_startupGrace.IsActive;
 
-  private partial struct CurrentFixedPose
-  {
+  private partial struct CurrentFixedPose {
     public bool Attempted, Available, HeadApplied, FixedJumpButtonHeld;
     public float FixedDeltaTime, TimeScale;
     public long TargetTimestamp;
@@ -63,8 +63,7 @@ internal sealed partial class FixedUpdatePoseHistory
       bool enabled, int sampleRate, int delayTicks, float catchUpSpeed,
       float catchUpHistorySeconds, bool protectRisingHeadFromCatchUp,
       float jumpRiseSpeedThreshold, float jumpRiseDetectionWindowSeconds
-  )
-  {
+  ) {
     _enabled = enabled;
     _sampleRate = Math.Max(1, Math.Min(1000, sampleRate));
     _delayTicks = Math.Max(1, Math.Min(8, delayTicks));
@@ -83,13 +82,10 @@ internal sealed partial class FixedUpdatePoseHistory
     _instance = this;
   }
 
-  public bool IsJumpDetected =>
-      IsActive && _current.JumpProtectionActive;
+  public bool IsJumpDetected => IsActive && _current.JumpProtectionActive;
 
-  public float InputTicksBehindCurrent
-  {
-    get
-    {
+  public float InputTicksBehindCurrent {
+    get {
       if (!_enabled || !_running || !_current.Attempted ||
           _current.TargetTimestamp == 0 || _current.FixedDeltaTime <= 0f ||
           _current.TimeScale <= 0.000001f)
@@ -104,8 +100,7 @@ internal sealed partial class FixedUpdatePoseHistory
     }
   }
 
-  public void ObserveRenderedFrame()
-  {
+  public void ObserveRenderedFrame() {
     if (!_enabled)
       return;
     var now = Stopwatch.GetTimestamp();
@@ -126,7 +121,8 @@ internal sealed partial class FixedUpdatePoseHistory
     }
     EnsureStarted();
     DrainHeadSamples();
-    if (_running && _system != null) _buttonSampler.Start();
+    if (_running && _system != null)
+      _buttonSampler.Start();
     _timeMapper.ObserveFrame(now, Time.time, Time.timeScale);
     if (_startupGrace.ObserveFrame(now / (double)Stopwatch.Frequency, false))
       ResetInputPlayback();
@@ -135,8 +131,7 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
   }
 
-  public void ResetScene()
-  {
+  public void ResetScene() {
     ResetInputPlayback();
     _startupGrace.Reset();
 #if DEBUG
@@ -144,8 +139,7 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
   }
 
-  private void ResetInputPlayback()
-  {
+  private void ResetInputPlayback() {
     ReleaseSlowMotionOwnership();
     _current = new CurrentFixedPose();
     _lastUnityFrame = -1;
@@ -157,8 +151,7 @@ internal sealed partial class FixedUpdatePoseHistory
     _tickTimeline.Reset();
   }
 
-  public void Shutdown()
-  {
+  public void Shutdown() {
     ReleaseSlowMotionOwnership();
     StopSampler();
 #if DEBUG
@@ -171,8 +164,12 @@ internal sealed partial class FixedUpdatePoseHistory
   private void StopSampler() {
     _running = false;
     if (_ownsNativeRecorder) {
-      if (_native.Stop() == 1) _ownsNativeRecorder = false;
-      else MelonLogger.Warning("Native input sampler did not stop within two seconds; its module and resources remain loaded.");
+      if (_native.Stop() == 1)
+        _ownsNativeRecorder = false;
+      else
+        MelonLogger.Warning(
+            "Native input sampler did not stop within two seconds; its module and resources remain loaded."
+        );
     }
     _buttonSampler.Dispose();
 #if DEBUG
@@ -180,21 +177,27 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
   }
 
-  private void EnsureStarted()
-  {
+  private void EnsureStarted() {
     if (_running || _startFailed)
       return;
-    try
-    {
+    try {
 #if DEBUG
-      if (DebugStartSyntheticSampler()) return;
+      if (DebugStartSyntheticSampler())
+        return;
 #endif
       _system = OpenVR.System;
-      if (_system == null) return;
+      if (_system == null)
+        return;
       _native = NativeInputBackend.Instance;
       var table = NativeInputBackend.Interface(OpenVR.IVRSystem_Version);
-      if (_native.Start(System.Runtime.InteropServices.Marshal.ReadIntPtr(table, 11 * IntPtr.Size), _sampleRate) != 1)
-        throw new InvalidOperationException("Native pose sampler refused start.");
+      if (_native.Start(
+              System.Runtime.InteropServices.Marshal.ReadIntPtr(
+                  table, 11 * IntPtr.Size
+              ),
+              _sampleRate
+          ) != 1)
+        throw new InvalidOperationException("Native pose sampler refused start."
+        );
       _ownsNativeRecorder = true;
       _headSamplesDropped = 0;
       _running = true;
@@ -204,8 +207,7 @@ internal sealed partial class FixedUpdatePoseHistory
           _delayTicks + " tick interpolation delay."
       );
 #endif
-    } catch (Exception exception)
-    {
+    } catch (Exception exception) {
       StopSampler();
       _system = null;
       _running = false;
@@ -216,13 +218,20 @@ internal sealed partial class FixedUpdatePoseHistory
     }
   }
   private void DrainHeadSamples() {
-    if (!_running || _native == null) return;
-    var count = _native.ReadHead(_headSamples, (uint)_headSamples.Length, out var stats);
+    if (!_running || _native == null)
+      return;
+    var count = _native.ReadHead(
+        _headSamples, (uint)_headSamples.Length, out var stats
+    );
     for (var i = 0; i < count; ++i) {
       var sample = _headSamples[i];
       _history.Add(new PoseHistorySample {
         Timestamp = _native.Timestamp(sample.Timestamp),
-        Head = new TrackedPoseValue { X = sample.X, Y = sample.Y, Z = sample.Z, IsValid = sample.Valid != 0 },
+        Head =
+            new TrackedPoseValue {
+              X = sample.X, Y = sample.Y, Z = sample.Z,
+              IsValid = sample.Valid != 0
+            },
       });
     }
     if (stats.Dropped != _headSamplesDropped) {
@@ -236,12 +245,13 @@ internal sealed partial class FixedUpdatePoseHistory
       _running = false;
       _startFailed = true;
       _buttonSampler.Dispose();
-      MelonLogger.Warning("Native input sampler stopped unexpectedly; using current game inputs.");
+      MelonLogger.Warning(
+          "Native input sampler stopped unexpectedly; using current game inputs."
+      );
     }
   }
 
-  private void PrepareFixedTick(SteamControllerRig rig)
-  {
+  private void PrepareFixedTick(SteamControllerRig rig) {
     DrainHeadSamples();
     _current = new CurrentFixedPose();
     _currentSteamRig = rig;
@@ -260,8 +270,7 @@ internal sealed partial class FixedUpdatePoseHistory
     var fixedTime = Time.fixedTime;
     var fixedDelta = Time.fixedDeltaTime;
     var timeScale = Time.timeScale;
-    _current = new CurrentFixedPose
-    {
+    _current = new CurrentFixedPose {
       Attempted = true,
       FixedDeltaTime = fixedDelta,
       TimeScale = timeScale,
@@ -279,8 +288,7 @@ internal sealed partial class FixedUpdatePoseHistory
             fixedTime, fixedDelta, timeScale, Stopwatch.Frequency,
             firstTickInFrame, jumpProtectionActive, out var simulationTimestamp,
             out var independentlyMappedTimestamp, out var reanchored
-        ))
-    {
+        )) {
 #if DEBUG
       DebugUnavailable();
 #endif
@@ -319,8 +327,7 @@ internal sealed partial class FixedUpdatePoseHistory
         maximumHistoryAgeTicks
     );
 #endif
-    if (targetAgeTicks > maximumHistoryAgeTicks)
-    {
+    if (targetAgeTicks > maximumHistoryAgeTicks) {
 #if DEBUG
       DebugUnavailablePose(now, default, default, PoseBracketStatus.Stale);
 #endif
@@ -328,27 +335,23 @@ internal sealed partial class FixedUpdatePoseHistory
     }
     if (!_history.TryGetBracket(
             targetTimestamp, out var before, out var after, out var status
-        ))
-    {
+        )) {
 #if DEBUG
       DebugUnavailablePose(now, before, after, status);
 #endif
       return;
     }
     if (status == PoseBracketStatus.AfterHistory &&
-        _history.TryGetLatestPair(out before, out after))
-    {
+        _history.TryGetLatestPair(out before, out after)) {
       var predictionTicks = targetTimestamp - after.Timestamp;
       var maximumPredictionTicks = Stopwatch.Frequency / 10;
-      if (predictionTicks > 0 && predictionTicks <= maximumPredictionTicks)
-      {
+      if (predictionTicks > 0 && predictionTicks <= maximumPredictionTicks) {
         status = PoseBracketStatus.Extrapolated;
       }
     }
     if (status != PoseBracketStatus.Exact &&
         status != PoseBracketStatus.Interpolated &&
-        status != PoseBracketStatus.Extrapolated)
-    {
+        status != PoseBracketStatus.Extrapolated) {
 #if DEBUG
       DebugUnavailablePose(now, before, after, status);
 #endif
@@ -370,11 +373,11 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
   }
 
-  private long ButtonMaximumAge =>
-      Math.Max(Stopwatch.Frequency / 20, Stopwatch.Frequency * 3L / _sampleRate);
+  private long ButtonMaximumAge => Math.Max(
+      Stopwatch.Frequency / 20, Stopwatch.Frequency * 3L / _sampleRate
+  );
 
-  private void ResetButtonHistory()
-  {
+  private void ResetButtonHistory() {
 #if DEBUG
     InputReplayCapture.Reset();
 #endif
@@ -382,13 +385,11 @@ internal sealed partial class FixedUpdatePoseHistory
     _slowMotionButtons.Reset();
   }
 
-  private void DrainButtonSamples()
-  {
+  private void DrainButtonSamples() {
     var inputAvailable = _system != null && _system.IsInputAvailable();
-    while (_buttonSampler.TryRead(inputAvailable, out var buttons, out var lost))
-    {
-      if (lost)
-      {
+    while (_buttonSampler.TryRead(inputAvailable, out var buttons, out var lost)
+    ) {
+      if (lost) {
         _jumpButtons.Reset();
         _slowMotionButtons.Reset();
 #if DEBUG
@@ -397,26 +398,25 @@ internal sealed partial class FixedUpdatePoseHistory
       }
       if (buttons.Generation != _buttonSampler.Generation)
         continue;
-      var jumpChanged = (buttons.Updated & 1) != 0 && _jumpButtons.Observe(buttons.Timestamp, buttons.Jump);
-      var slowChanged = (buttons.Updated & 2) != 0 && _slowMotionButtons.Observe(buttons.Timestamp, buttons.SlowMotion);
+      var jumpChanged = (buttons.Updated & 1) != 0 &&
+          _jumpButtons.Observe(buttons.Timestamp, buttons.Jump);
+      var slowChanged = (buttons.Updated & 2) != 0 &&
+          _slowMotionButtons.Observe(buttons.Timestamp, buttons.SlowMotion);
 #if DEBUG
       DebugObserveButtons(buttons, jumpChanged, slowChanged);
 #endif
     }
   }
 
-  private void ObserveJumpButton(SteamControllerRig rig)
-  {
+  private void ObserveJumpButton(SteamControllerRig rig) {
     if (!IsActive || !rig)
       return;
-    if (!rig._runFixedUpdates)
-    {
+    if (!rig._runFixedUpdates) {
       _buttonSampler.Reset();
       ResetButtonHistory();
       return;
     }
-    if (_buttonSampler.Configure(rig))
-    {
+    if (_buttonSampler.Configure(rig)) {
       ResetButtonHistory();
 #if DEBUG
       DebugButtonConfiguration(rig);
@@ -427,13 +427,16 @@ internal sealed partial class FixedUpdatePoseHistory
     var now = Stopwatch.GetTimestamp();
     if (!JumpButtonTiming.UsesAButton(controller))
       return;
-    var timestamp = JumpButtonTiming.ReadEdgeTimestamp(rig, now, Time.realtimeSinceStartup);
-    ObserveLiveButton(_jumpButtons, timestamp, now,
-        controller.GetAButton() ? SampledButton.Held : SampledButton.Released, "jump");
+    var timestamp =
+        JumpButtonTiming.ReadEdgeTimestamp(rig, now, Time.realtimeSinceStartup);
+    ObserveLiveButton(
+        _jumpButtons, timestamp, now,
+        controller.GetAButton() ? SampledButton.Held : SampledButton.Released,
+        "jump"
+    );
   }
 
-  private void BeginControllerEarlyUpdate(ControllerRig rig)
-  {
+  private void BeginControllerEarlyUpdate(ControllerRig rig) {
     _suppressLiveSlowMotion = false;
     if (!IsActive || !rig || !rig._runFixedUpdates)
       return;
@@ -445,15 +448,21 @@ internal sealed partial class FixedUpdatePoseHistory
   }
 
   private void AcquireSlowMotionOwnership(ControllerRig rig) {
-    if (_slowMotionRig == rig) return;
+    if (_slowMotionRig == rig)
+      return;
     ReleaseSlowMotionOwnership();
     _slowMotionRig = rig;
     if (rig._timeInput) {
-      // unscaledTime becomes the fixed clock inside FixedUpdate. These deadlines
-      // need the context-independent clock, including during catch-up batches.
+      // unscaledTime becomes the fixed clock inside FixedUpdate. These
+      // deadlines need the context-independent clock, including during catch-up
+      // batches.
       var clock = ReadUnityClock();
-      _slowMotionReplay.AdoptPendingToggle(clock.Timestamp +
-          (long)Math.Round((rig._timeInputTimer - clock.Realtime) * Stopwatch.Frequency));
+      _slowMotionReplay.AdoptPendingToggle(
+          clock.Timestamp +
+          (long)Math.Round(
+              (rig._timeInputTimer - clock.Realtime) * Stopwatch.Frequency
+          )
+      );
       rig._timeInput = false;
     }
   }
@@ -461,8 +470,9 @@ internal sealed partial class FixedUpdatePoseHistory
   private void ReleaseSlowMotionOwnership() {
     if (_slowMotionRig && _slowMotionReplay.PendingToggleTimestamp != 0) {
       var clock = ReadUnityClock();
-      _slowMotionRig._timeInputTimer = clock.Realtime + (float)(
-          (_slowMotionReplay.PendingToggleTimestamp - clock.Timestamp) / (double)Stopwatch.Frequency);
+      _slowMotionRig._timeInputTimer = clock.Realtime +
+          (float)((_slowMotionReplay.PendingToggleTimestamp - clock.Timestamp) /
+                  (double)Stopwatch.Frequency);
       _slowMotionRig._timeInput = true;
     }
     _slowMotionRig = null;
@@ -476,15 +486,15 @@ internal sealed partial class FixedUpdatePoseHistory
       var before = Stopwatch.GetTimestamp();
       var realtime = Time.realtimeSinceStartup;
       var after = Stopwatch.GetTimestamp();
-      if (after - before >= best) continue;
+      if (after - before >= best)
+        continue;
       best = after - before;
       result = (before + best / 2, realtime);
     }
     return result;
   }
 
-  private void EndControllerEarlyUpdate(ControllerRig rig)
-  {
+  private void EndControllerEarlyUpdate(ControllerRig rig) {
     if (!IsActive || !_suppressLiveSlowMotion || !rig)
       return;
     ObserveLiveSlowMotionButton(rig);
@@ -492,34 +502,39 @@ internal sealed partial class FixedUpdatePoseHistory
     _suppressLiveSlowMotion = false;
   }
 
-  private void ObserveLiveSlowMotionButton(ControllerRig rig)
-  {
+  private void ObserveLiveSlowMotionButton(ControllerRig rig) {
     DrainButtonSamples();
     var controller = SlowMotionButtonTiming.Controller(rig);
     var now = Stopwatch.GetTimestamp();
     if (!SlowMotionButtonTiming.IsSupported(controller))
       return;
     var action = SlowMotionButtonTiming.Action(controller);
-    var changedTime = action == null ? 0f :
-        action.GetTimeLastChanged(SlowMotionButtonTiming.Source(rig));
+    var changedTime = action == null
+        ? 0f
+        : action.GetTimeLastChanged(SlowMotionButtonTiming.Source(rig));
     var timestamp = JumpButtonTiming.UnityRealtimeToStopwatch(
-        changedTime, Time.realtimeSinceStartup, now);
-    ObserveLiveButton(_slowMotionButtons, timestamp, now,
-        SlowMotionButtonTiming.IsPressed(controller) ? SampledButton.Held : SampledButton.Released,
-        "slow-motion");
+        changedTime, Time.realtimeSinceStartup, now
+    );
+    ObserveLiveButton(
+        _slowMotionButtons, timestamp, now,
+        SlowMotionButtonTiming.IsPressed(controller) ? SampledButton.Held
+                                                     : SampledButton.Released,
+        "slow-motion"
+    );
   }
 
-  private void ObserveLiveButton(ButtonHistory history, long timestamp, long now,
-      SampledButton state, string name)
-  {
+  private void ObserveLiveButton(
+      ButtonHistory history, long timestamp, long now, SampledButton state,
+      string name
+  ) {
     var changed = history.ObserveLive(timestamp, now, ButtonMaximumAge, state);
 #if DEBUG
-    if (changed) InputReplayCapture.Live(timestamp, state, name == "jump");
+    if (changed)
+      InputReplayCapture.Live(timestamp, state, name == "jump");
 #endif
   }
 
-  private void DeliverSlowMotionEvents(ControllerRig rig)
-  {
+  private void DeliverSlowMotionEvents(ControllerRig rig) {
     if (!IsActive || !_current.Attempted || _current.TargetTimestamp == 0 ||
         !rig)
       return;
@@ -529,8 +544,7 @@ internal sealed partial class FixedUpdatePoseHistory
     if (!globalTime)
       return;
     AcquireSlowMotionOwnership(rig);
-    while (true)
-    {
+    while (true) {
       var edgeTimestamp = _slowMotionButtons.NextTimestamp;
       var toggleTimestamp = _slowMotionReplay.PendingToggleTimestamp == 0
           ? long.MaxValue
@@ -538,8 +552,7 @@ internal sealed partial class FixedUpdatePoseHistory
       var nextTimestamp = Math.Min(edgeTimestamp, toggleTimestamp);
       if (nextTimestamp > _current.TargetTimestamp)
         break;
-      if (toggleTimestamp <= edgeTimestamp)
-      {
+      if (toggleTimestamp <= edgeTimestamp) {
         if (_slowMotionReplay.ConsumeToggleAt(_current.TargetTimestamp) ==
             SlowMotionReplayCommand.ToggleTimeScale)
           globalTime.TOGGLE_TIMESCALE();
@@ -548,13 +561,14 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
         continue;
       }
-      if (!_slowMotionButtons.TryConsume(_current.TargetTimestamp, out var edge))
+      if (!_slowMotionButtons.TryConsume(
+              _current.TargetTimestamp, out var edge
+          ))
         break;
       if (edge.IsInitial)
         continue;
       var command = _slowMotionReplay.Apply(edge);
-      if (command == SlowMotionReplayCommand.DecreaseTimeScale)
-      {
+      if (command == SlowMotionReplayCommand.DecreaseTimeScale) {
         if (rig.slowMoEnabled)
           globalTime.DECREASE_TIMESCALE();
       }
@@ -568,27 +582,28 @@ internal sealed partial class FixedUpdatePoseHistory
   private bool
   ShouldSuppressLiveSlowMotion() => IsActive && _suppressLiveSlowMotion;
 
-  private bool InterceptJump(ControllerRig rig)
-  {
+  private bool InterceptJump(ControllerRig rig) {
     if (_deliveringQueuedJump || !IsActive || !rig)
       return true;
     var controller = JumpButtonTiming.Controller(rig);
     if (!JumpButtonTiming.UsesAButton(controller) || !controller.GetAButtonUp())
       return true;
     var now = Stopwatch.GetTimestamp();
-    var timestamp = JumpButtonTiming.ReadEdgeTimestamp(rig, now, Time.realtimeSinceStartup);
-    ObserveLiveButton(_jumpButtons, timestamp, now, SampledButton.Released, "jump");
+    var timestamp =
+        JumpButtonTiming.ReadEdgeTimestamp(rig, now, Time.realtimeSinceStartup);
+    ObserveLiveButton(
+        _jumpButtons, timestamp, now, SampledButton.Released, "jump"
+    );
     return false;
   }
 
-  private void DeliverQueuedJump(ControllerRig rig)
-  {
-    if (!IsActive || !rig || !_current.Attempted || _current.TargetTimestamp == 0)
+  private void DeliverQueuedJump(ControllerRig rig) {
+    if (!IsActive || !rig || !_current.Attempted ||
+        _current.TargetTimestamp == 0)
       return;
     if (!JumpButtonTiming.UsesAButton(JumpButtonTiming.Controller(rig)))
       return;
-    while (_jumpButtons.TryConsume(_current.TargetTimestamp, out var edge))
-    {
+    while (_jumpButtons.TryConsume(_current.TargetTimestamp, out var edge)) {
 #if DEBUG
       if (!edge.IsInitial && edge.Pressed)
         _superJumpDiagnostics?.ObserveFixedJumpPress(edge.Timestamp);
@@ -597,22 +612,21 @@ internal sealed partial class FixedUpdatePoseHistory
         continue;
 #if DEBUG
       DebugJumpReleased(edge.Timestamp);
-      _superJumpDiagnostics?.ObserveJumpRelease(rig, Stopwatch.GetTimestamp(), edge.Timestamp);
+      _superJumpDiagnostics?.ObserveJumpRelease(
+          rig, Stopwatch.GetTimestamp(), edge.Timestamp
+      );
 #endif
       _deliveringQueuedJump = true;
-      try
-      {
+      try {
         rig.Jump();
-      } finally
-      {
+      } finally {
         _deliveringQueuedJump = false;
       }
     }
     _current.FixedJumpButtonHeld = _jumpButtons.Held;
   }
 
-  private void OverrideJumpCharge(ControllerRig rig, ref bool chargeInput)
-  {
+  private void OverrideJumpCharge(ControllerRig rig, ref bool chargeInput) {
     if (!IsActive || !_current.Attempted || _current.TargetTimestamp == 0 ||
         !rig)
       return;
@@ -621,14 +635,12 @@ internal sealed partial class FixedUpdatePoseHistory
     chargeInput = _current.FixedJumpButtonHeld;
   }
 
-  private void BeforeController(RigController controller)
-  {
+  private void BeforeController(RigController controller) {
     if (_current.Available && controller && !_current.HeadApplied)
       ApplyHead(_currentSteamRig);
   }
 
-  private void ApplyHead(SteamControllerRig rig)
-  {
+  private void ApplyHead(SteamControllerRig rig) {
     if (!_current.Available || !rig)
       return;
     var poses = rig.poses;
@@ -638,11 +650,9 @@ internal sealed partial class FixedUpdatePoseHistory
     if (DebugApplySyntheticHead(target))
       return;
 #endif
-    if (poses != null && poses.Length > 0 && target && _current.Head.IsValid)
-    {
+    if (poses != null && poses.Length > 0 && target && _current.Head.IsValid) {
       var live = ReadPose(poses, 0);
-      if (live.IsValid)
-      {
+      if (live.IsValid) {
         ApplyCalibratedPosition(
             live, _current.Head, target.localPosition, out var position
         );
@@ -655,10 +665,10 @@ internal sealed partial class FixedUpdatePoseHistory
     }
   }
 
-  private void FinishFixedTick()
-  {
+  private void FinishFixedTick() {
 #if DEBUG
-    if (_current.Attempted) DebugFinishFixedTick();
+    if (_current.Attempted)
+      DebugFinishFixedTick();
 #endif
     ClearFixedTick();
   }
@@ -671,26 +681,30 @@ internal sealed partial class FixedUpdatePoseHistory
   internal static void ApplyCalibratedPosition(
       TrackedPoseValue live, TrackedPoseValue historical,
       Vector3 liveOutputPosition, out Vector3 position
-  )
-  {
-    position = liveOutputPosition + new Vector3(
-        historical.X - live.X, historical.Y - live.Y, live.Z - historical.Z);
+  ) {
+    position =
+        liveOutputPosition +
+        new Vector3(
+            historical.X - live.X, historical.Y - live.Y, live.Z - historical.Z
+        );
   }
 
   private static TrackedPoseValue
-  ReadPose(Il2CppStructArray<TrackedDevicePose_t> poses, int deviceIndex)
-  {
+  ReadPose(Il2CppStructArray<TrackedDevicePose_t> poses, int deviceIndex) {
     if (poses == null || deviceIndex < 0 || deviceIndex >= poses.Length)
       return new TrackedPoseValue();
     var pose = poses[deviceIndex];
     var matrix = pose.mDeviceToAbsoluteTracking;
-    var result = new TrackedPoseValue
-    {
-      X = matrix.m3, Y = matrix.m7, Z = matrix.m11,
+    var result = new TrackedPoseValue {
+      X = matrix.m3,
+      Y = matrix.m7,
+      Z = matrix.m11,
       IsValid = pose.bPoseIsValid,
     };
 #if DEBUG
-    DebugReadRotation(ref result, matrix, pose.bDeviceIsConnected, (int)pose.eTrackingResult);
+    DebugReadRotation(
+        ref result, matrix, pose.bDeviceIsConnected, (int)pose.eTrackingResult
+    );
 #endif
     return result;
   }
@@ -698,11 +712,9 @@ internal sealed partial class FixedUpdatePoseHistory
   [HarmonyPatch(
       typeof(SteamControllerRig), nameof(SteamControllerRig.OnFixedUpdate)
   )]
-  private static class SteamControllerRig_OnFixedUpdate_Patch
-  {
+  private static class SteamControllerRig_OnFixedUpdate_Patch {
     [HarmonyPrefix]
-    private static bool Prefix(SteamControllerRig __instance)
-    {
+    private static bool Prefix(SteamControllerRig __instance) {
       var instance = _instance;
       if (instance == null)
         return true;
@@ -717,8 +729,7 @@ internal sealed partial class FixedUpdatePoseHistory
     }
 
     [HarmonyPostfix]
-    private static void Postfix()
-    {
+    private static void Postfix() {
 #if DEBUG
       if (_instance != null && _instance.DebugSkipFixedPostfix())
         return;
@@ -733,8 +744,7 @@ internal sealed partial class FixedUpdatePoseHistory
   }
 
   [HarmonyPatch(typeof(ControllerRig), nameof(ControllerRig.OnEarlyUpdate))]
-  private static class ControllerRig_OnEarlyUpdate_Patch
-  {
+  private static class ControllerRig_OnEarlyUpdate_Patch {
     [HarmonyPrefix]
     private static void Prefix(ControllerRig __instance
     ) => _instance?.BeginControllerEarlyUpdate(__instance);
@@ -744,8 +754,7 @@ internal sealed partial class FixedUpdatePoseHistory
     ) => _instance?.EndControllerEarlyUpdate(__instance);
 
     [HarmonyFinalizer]
-    private static Exception Finalizer(Exception __exception)
-    {
+    private static Exception Finalizer(Exception __exception) {
       if (_instance != null)
         _instance._suppressLiveSlowMotion = false;
       return __exception;
@@ -755,8 +764,7 @@ internal sealed partial class FixedUpdatePoseHistory
   [HarmonyPatch(
       typeof(Control_GlobalTime), nameof(Control_GlobalTime.DECREASE_TIMESCALE)
   )]
-  private static class ControlGlobalTime_DecreaseTimeScale_Patch
-  {
+  private static class ControlGlobalTime_DecreaseTimeScale_Patch {
     [HarmonyPrefix]
     private static bool Prefix() => _instance == null ||
         !_instance.ShouldSuppressLiveSlowMotion();
@@ -765,8 +773,7 @@ internal sealed partial class FixedUpdatePoseHistory
   [HarmonyPatch(
       typeof(Control_GlobalTime), nameof(Control_GlobalTime.TOGGLE_TIMESCALE)
   )]
-  private static class ControlGlobalTime_ToggleTimeScale_Patch
-  {
+  private static class ControlGlobalTime_ToggleTimeScale_Patch {
     [HarmonyPrefix]
     private static bool Prefix() => _instance == null ||
         !_instance.ShouldSuppressLiveSlowMotion();
@@ -775,16 +782,14 @@ internal sealed partial class FixedUpdatePoseHistory
   [HarmonyPatch(
       typeof(SteamControllerRig), nameof(SteamControllerRig.OnEarlyUpdate)
   )]
-  private static class SteamControllerRig_OnEarlyUpdate_Patch
-  {
+  private static class SteamControllerRig_OnEarlyUpdate_Patch {
     [HarmonyPostfix]
     private static void Postfix(SteamControllerRig __instance
     ) => _instance?.ObserveJumpButton(__instance);
   }
 
   [HarmonyPatch(typeof(ControllerRig), nameof(ControllerRig.JumpCharge))]
-  private static class ControllerRig_JumpCharge_Patch
-  {
+  private static class ControllerRig_JumpCharge_Patch {
     [HarmonyPrefix]
     private static void Prefix(
         ControllerRig __instance, ref bool chargeInput
@@ -792,16 +797,14 @@ internal sealed partial class FixedUpdatePoseHistory
   }
 
   [HarmonyPatch(typeof(ControllerRig), nameof(ControllerRig.Jump))]
-  private static class ControllerRig_Jump_Patch
-  {
+  private static class ControllerRig_Jump_Patch {
     [HarmonyPrefix]
     private static bool Prefix(ControllerRig __instance) => _instance == null
         || _instance.InterceptJump(__instance);
   }
 
   [HarmonyPatch(typeof(RigController), nameof(RigController.OnVrFixedUpdate))]
-  private static class Controller_OnVrFixedUpdate_Patch
-  {
+  private static class Controller_OnVrFixedUpdate_Patch {
     [HarmonyPrefix]
     private static void Prefix(RigController __instance
     ) => _instance?.BeforeController(__instance);

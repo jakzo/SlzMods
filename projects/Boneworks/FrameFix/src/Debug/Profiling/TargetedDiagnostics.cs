@@ -39,11 +39,8 @@ internal sealed class TargetedDiagnosticResult {
   public readonly int ExceptionCount;
 
   public TargetedDiagnosticResult(
-      PhysBodyDiagnosticRow[] physBodies,
-      ExceptionDiagnosticRow[] exceptions,
-      int physBodyCalls,
-      int physBodyUnchangedCalls,
-      long physBodyTicks,
+      PhysBodyDiagnosticRow[] physBodies, ExceptionDiagnosticRow[] exceptions,
+      int physBodyCalls, int physBodyUnchangedCalls, long physBodyTicks,
       int exceptionCount
   ) {
     PhysBodies = physBodies;
@@ -103,14 +100,14 @@ internal static class TargetedDiagnostics {
     _capturing = true;
   }
 
-  public static TargetedDiagnosticFrame ConsumeFrame() =>
-      new TargetedDiagnosticFrame {
-        PhysBodyCalls = Interlocked.Exchange(ref _framePhysBodyCalls, 0),
-        PhysBodyUnchangedCalls =
-            Interlocked.Exchange(ref _framePhysBodyUnchangedCalls, 0),
-        PhysBodyTicks = Interlocked.Exchange(ref _framePhysBodyTicks, 0),
-        Exceptions = Interlocked.Exchange(ref _frameExceptions, 0),
-      };
+  public static TargetedDiagnosticFrame
+  ConsumeFrame() => new TargetedDiagnosticFrame {
+    PhysBodyCalls = Interlocked.Exchange(ref _framePhysBodyCalls, 0),
+    PhysBodyUnchangedCalls =
+        Interlocked.Exchange(ref _framePhysBodyUnchangedCalls, 0),
+    PhysBodyTicks = Interlocked.Exchange(ref _framePhysBodyTicks, 0),
+    Exceptions = Interlocked.Exchange(ref _frameExceptions, 0),
+  };
 
   public static TargetedDiagnosticResult Stop() {
     _capturing = false;
@@ -136,15 +133,12 @@ internal static class TargetedDiagnostics {
     );
   }
 
-  public static TargetedDiagnosticResult EmptyResult() =>
-      new TargetedDiagnosticResult(
-          new PhysBodyDiagnosticRow[0], new ExceptionDiagnosticRow[0],
-          0, 0, 0, 0
-      );
+  public static TargetedDiagnosticResult
+  EmptyResult() => new TargetedDiagnosticResult(
+      new PhysBodyDiagnosticRow[0], new ExceptionDiagnosticRow[0], 0, 0, 0, 0
+  );
 
-  private static void RecordPhysBody(
-      PhysBody instance, long startedAt
-  ) {
+  private static void RecordPhysBody(PhysBody instance, long startedAt) {
     if (!_capturing || !instance)
       return;
     var elapsed = Stopwatch.GetTimestamp() - startedAt;
@@ -157,7 +151,7 @@ internal static class TargetedDiagnostics {
     }
     var index = FindPhysBody(address);
     var unchanged = outputHash != 0 && PhysBodies[index].HasOutputHash &&
-                    PhysBodies[index].LastOutputHash == outputHash;
+        PhysBodies[index].LastOutputHash == outputHash;
     var state = PhysBodies[index];
     state.Calls++;
     state.DurationTicks += elapsed;
@@ -227,21 +221,18 @@ internal static class TargetedDiagnostics {
     Mix(ref hash, FloatBits(value.z));
   }
 
-  private static unsafe int FloatBits(float value) => *(int*)&value;
+  private static unsafe int FloatBits(float value) => *(int *)&value;
 
   private static void Mix(ref ulong hash, int value) {
     hash ^= unchecked((uint)value);
     hash *= 1099511628211UL;
   }
 
-  private static void RecordException(
-      string condition, string stackTrace
-  ) {
+  private static void RecordException(string condition, string stackTrace) {
     if (!_capturing)
       return;
-    var identity = StableHash(string.IsNullOrEmpty(stackTrace)
-        ? condition
-        : stackTrace);
+    var identity =
+        StableHash(string.IsNullOrEmpty(stackTrace) ? condition : stackTrace);
     lock (ExceptionLock) {
       var count = _exceptionIdentityCount;
       for (var i = 0; i < count; i++) {
@@ -269,8 +260,7 @@ internal static class TargetedDiagnostics {
 
   private static void OnMelonError(string melonName, string message) {
     RecordException(
-        "MelonLoader:" + (melonName ?? "unknown") + ": " + message,
-        message
+        "MelonLoader:" + (melonName ?? "unknown") + ": " + message, message
     );
   }
 

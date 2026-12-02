@@ -58,7 +58,8 @@ internal sealed partial class SlottedWeaponFixedCatchUp {
     _physicsChest = rig.physicsRig.m_chest;
 #if DEBUG
     MelonLogger.Msg(
-        "Fixed-tick weapon-slot catch-up found " + _slots.Length + " body slots."
+        "Fixed-tick weapon-slot catch-up found " + _slots.Length +
+        " body slots."
     );
 #endif
   }
@@ -182,7 +183,8 @@ internal sealed partial class SlottedWeaponFixedCatchUp {
   private static bool IsStillSlotted(SlotAnchor slot) {
     var receiver = slot.Receiver;
     var currentHost = receiver ? receiver.m_WeaponHost : null;
-    // Force-grab inventory glitches can leave a held weapon parented to its slot.
+    // Force-grab inventory glitches can leave a held weapon parented to its
+    // slot.
     return currentHost && currentHost.transform == slot.Host && slot.Host &&
         slot.Host.parent == slot.Parent && !currentHost.isAttached &&
         !currentHost.isPulling;

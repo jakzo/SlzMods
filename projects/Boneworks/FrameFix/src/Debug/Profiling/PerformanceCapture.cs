@@ -84,33 +84,27 @@ internal sealed class PerformanceCapture {
   public static PlayerLoopPhase CurrentPlayerLoopPhase {
     get {
       var capture = Active;
-      return capture == null
-          ? PlayerLoopPhase.None
-          : (PlayerLoopPhase)capture._currentPlayerLoopPhase;
+      return capture == null ? PlayerLoopPhase.None
+                             : (PlayerLoopPhase)capture._currentPlayerLoopPhase;
     }
   }
 
-  public PerformanceCapture(int mainThreadId) {
-    _mainThreadId = mainThreadId;
-  }
+  public PerformanceCapture(int mainThreadId) { _mainThreadId = mainThreadId; }
 
-  public void Start(
-      CaptureMode mode, float maximumSeconds, CaptureOptions options
-  ) {
+  public void
+  Start(CaptureMode mode, float maximumSeconds, CaptureOptions options) {
     if (IsActive)
       return;
 
     var duration = Math.Max(1f, Math.Min(maximumSeconds, 1800f));
     var capacity = (int)Math.Ceiling(duration * 180f);
     _frames = new FrameSample[capacity];
-    _playerLoopPhaseSamples = new double[
-        capacity * (int)PlayerLoopPhase.Count
-    ];
+    _playerLoopPhaseSamples = new double[capacity * (int)PlayerLoopPhase.Count];
     _frameCount = 0;
     _fixedUpdates = 0;
-    Mode = mode == CaptureMode.Detailed
-        ? "Detailed"
-        : mode == CaptureMode.Basic ? "Basic" : "MetricsOnly";
+    Mode = mode == CaptureMode.Detailed ? "Detailed"
+        : mode == CaptureMode.Basic     ? "Basic"
+                                        : "MetricsOnly";
     Options = options.Clone();
 
     var markerNames = mode == CaptureMode.Detailed
@@ -142,9 +136,8 @@ internal sealed class PerformanceCapture {
     Directory.CreateDirectory(_sessionDirectory);
 
     if (Options.EnableUnityBinaryProfiler) {
-      _unityProfilerPath = Path.Combine(
-          _sessionDirectory, "unity-profiler.data"
-      );
+      _unityProfilerPath =
+          Path.Combine(_sessionDirectory, "unity-profiler.data");
       try {
         Profiler.logFile = _unityProfilerPath;
         Profiler.enableBinaryLog = true;
@@ -167,9 +160,9 @@ internal sealed class PerformanceCapture {
         : null;
     _poseHistory = Options.EnablePoseHistory && mode != CaptureMode.MetricsOnly
         ? PoseHistoryRecorder.Start(
-            duration, Options.PoseHistorySampleRate,
-            Options.PoseHistoryInterpolationDelayTicks, _startTimestamp
-        )
+              duration, Options.PoseHistorySampleRate,
+              Options.PoseHistoryInterpolationDelayTicks, _startTimestamp
+          )
         : null;
     IsActive = true;
     Active = this;
@@ -187,8 +180,8 @@ internal sealed class PerformanceCapture {
         $"Profiler started in {Mode.ToLowerInvariant()} mode. " +
         $"Preset: {Options.Preset}; capacity: {capacity} frames; " +
         "CPU sampling: " +
-        (_cpuSampler == null ? "disabled." :
-            _cpuSampler.SamplesPerSecond + " Hz.")
+        (_cpuSampler == null ? "disabled."
+                             : _cpuSampler.SamplesPerSecond + " Hz.")
     );
   }
 
@@ -212,21 +205,16 @@ internal sealed class PerformanceCapture {
       Frame = Time.frameCount,
       ElapsedMs = TicksToMilliseconds(timestamp - _startTimestamp),
       FrameMs = TicksToMilliseconds(timestamp - _lastFrameTimestamp),
-      ProcessCpuMs = TimeSpan.FromTicks(
-          processCpuTicks - _lastProcessCpuTicks
-      ).TotalMilliseconds,
+      ProcessCpuMs = TimeSpan.FromTicks(processCpuTicks - _lastProcessCpuTicks)
+                         .TotalMilliseconds,
       FixedUpdates = _fixedUpdates,
       FixedUpdateMs =
           _playerLoopPhaseMilliseconds[(int)PlayerLoopPhase.FixedUpdate],
       PhysicsFixedUpdateMs =
-          _playerLoopPhaseMilliseconds[
-              (int)PlayerLoopPhase.PhysicsFixedUpdate
-          ],
+          _playerLoopPhaseMilliseconds[(int)PlayerLoopPhase.PhysicsFixedUpdate],
       ScriptFixedUpdateMs =
           _playerLoopPhaseMilliseconds[(int)PlayerLoopPhase.ScriptFixedUpdate],
-      SimulationDebtMs = Math.Max(
-          0.0, (Time.time - Time.fixedTime) * 1000.0
-      ),
+      SimulationDebtMs = Math.Max(0.0, (Time.time - Time.fixedTime) * 1000.0),
       FixedDeltaMs = Time.fixedDeltaTime * 1000.0,
       ManagedHeapCapacityBytes = MonoGcProfiler.HeapSize,
       ManagedHeapBytes = MonoGcProfiler.UsedSize,
@@ -250,13 +238,11 @@ internal sealed class PerformanceCapture {
     };
     Array.Copy(
         _playerLoopPhaseMilliseconds, 0, _playerLoopPhaseSamples,
-        _frameCount * (int)PlayerLoopPhase.Count,
-        (int)PlayerLoopPhase.Count
+        _frameCount * (int)PlayerLoopPhase.Count, (int)PlayerLoopPhase.Count
     );
     _fixedUpdates = 0;
     Array.Clear(
-        _playerLoopPhaseMilliseconds, 0,
-        _playerLoopPhaseMilliseconds.Length
+        _playerLoopPhaseMilliseconds, 0, _playerLoopPhaseMilliseconds.Length
     );
     _lastFrameTimestamp = timestamp;
     _lastProcessCpuTicks = processCpuTicks;
@@ -264,13 +250,11 @@ internal sealed class PerformanceCapture {
     CaptureCompositorTiming(ref frame);
     var markerOffset = _frameCount * _markerNames.Length;
     for (var i = 0; i < _markers.Length; i++) {
-      _markerMilliseconds[markerOffset + i] =
-          _markers[i].ElapsedMilliseconds;
+      _markerMilliseconds[markerOffset + i] = _markers[i].ElapsedMilliseconds;
       _markerSampleCounts[markerOffset + i] = _markers[i].SampleCount;
     }
-    frame.ProfilerCaptureMs = TicksToMilliseconds(
-        Stopwatch.GetTimestamp() - captureStarted
-    );
+    frame.ProfilerCaptureMs =
+        TicksToMilliseconds(Stopwatch.GetTimestamp() - captureStarted);
     _frames[_frameCount] = frame;
     _frameCount++;
     _poseHistory?.ObserveFrame(timestamp - _startTimestamp);
@@ -289,21 +273,17 @@ internal sealed class PerformanceCapture {
       _cpuSampler.Stop();
     var completionWaits = IsDetailed && Options.EnableCompletionWaits
         ? CompletionWaitProfiler.Stop()
-        : new CompletionWaitResult(
-            new CompletionWaitSample[0], 0, false
-        );
-    var monoGc = Options.EnableMonoGcEvents
-        ? MonoGcProfiler.Stop()
-        : MonoGcProfiler.EmptyResult();
+        : new CompletionWaitResult(new CompletionWaitSample[0], 0, false);
+    var monoGc = Options.EnableMonoGcEvents ? MonoGcProfiler.Stop()
+                                            : MonoGcProfiler.EmptyResult();
     var targetedDiagnostics = IsDetailed && Options.EnableTargetedDiagnostics
         ? TargetedDiagnostics.Stop()
         : TargetedDiagnostics.EmptyResult();
     var poseHistory = _poseHistory == null
         ? PoseHistoryRecorder.EmptyResult("disabled")
         : _poseHistory.Stop();
-    var threadNames = _cpuSampler == null
-        ? new Dictionary<int, string>()
-        : _cpuSampler.CopyThreadNames();
+    var threadNames = _cpuSampler == null ? new Dictionary<int, string>()
+                                          : _cpuSampler.CopyThreadNames();
 
     if (_unityProfilerPath != null) {
       try {
@@ -321,8 +301,8 @@ internal sealed class PerformanceCapture {
 
     var result = new CaptureResult(
         Mode, Options, _sessionDirectory, _unityProfilerPath, _startTimestamp,
-        _frames, _frameCount,
-        _markerNames, _markerMilliseconds, _markerSampleCounts,
+        _frames, _frameCount, _markerNames, _markerMilliseconds,
+        _markerSampleCounts,
         _cpuSampler == null ? new CpuSample[0] : _cpuSampler.Samples,
         _cpuSampler == null ? 0 : _cpuSampler.SampleCount,
         _cpuSampler == null ? 0 : _cpuSampler.SamplesPerSecond,
@@ -337,7 +317,9 @@ internal sealed class PerformanceCapture {
     MelonLogger.Msg(
         $"Profiler stopped after {_frameCount} frames. Writing report in the background."
     );
-    ThreadPool.QueueUserWorkItem(_ => ReportWriter.Write(result));
+    ThreadPool.QueueUserWorkItem(
+        _ => ReportWriter.Write(result)
+    );
 
     _frames = null;
     _markerMilliseconds = null;
@@ -397,8 +379,8 @@ internal sealed class PerformanceCapture {
     }
   }
 
-  private static double TicksToMilliseconds(long ticks) =>
-      ticks * 1000.0 / Stopwatch.Frequency;
+  private static double TicksToMilliseconds(long ticks) => ticks *
+      1000.0 / Stopwatch.Frequency;
 
   public static void BeginPlayerLoopPhase(PlayerLoopPhase phase) {
     var capture = Active;
@@ -426,9 +408,9 @@ internal sealed class PerformanceCapture {
       Mod.OnProfilerFrameBoundary();
   }
 
-  private static bool IsFixedSubphase(PlayerLoopPhase phase) =>
-      phase >= PlayerLoopPhase.FixedUpdateClearLines &&
-      phase <= PlayerLoopPhase.XRFixedUpdate;
+  private static bool IsFixedSubphase(PlayerLoopPhase phase
+  ) => phase >= PlayerLoopPhase.FixedUpdateClearLines
+      && phase <= PlayerLoopPhase.XRFixedUpdate;
 }
 
 internal sealed class CaptureResult {
@@ -460,21 +442,15 @@ internal sealed class CaptureResult {
 
   public CaptureResult(
       string mode, CaptureOptions options, string directory,
-      string unityProfilerPath,
-      long startTimestamp,
-      FrameSample[] frames, int frameCount, string[] markerNames,
-      double[] markerMilliseconds, int[] markerSampleCounts,
-      CpuSample[] cpuSamples, int cpuSampleCount, int cpuSamplesPerSecond,
-      long[] stackAddresses, int stackAddressCount,
-      double averageSamplingMicroseconds,
-      double averageSuspensionMicroseconds,
+      string unityProfilerPath, long startTimestamp, FrameSample[] frames,
+      int frameCount, string[] markerNames, double[] markerMilliseconds,
+      int[] markerSampleCounts, CpuSample[] cpuSamples, int cpuSampleCount,
+      int cpuSamplesPerSecond, long[] stackAddresses, int stackAddressCount,
+      double averageSamplingMicroseconds, double averageSuspensionMicroseconds,
       double maximumSuspensionMicroseconds,
-      CompletionWaitResult completionWaits,
-      GraphicsProfileResult graphics,
-      MonoGcProfileResult monoGc,
-      TargetedDiagnosticResult targetedDiagnostics,
-      Dictionary<int, string> threadNames,
-      double[] playerLoopPhaseMilliseconds,
+      CompletionWaitResult completionWaits, GraphicsProfileResult graphics,
+      MonoGcProfileResult monoGc, TargetedDiagnosticResult targetedDiagnostics,
+      Dictionary<int, string> threadNames, double[] playerLoopPhaseMilliseconds,
       PoseHistoryResult poseHistory
   ) {
     Mode = mode;

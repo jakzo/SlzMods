@@ -48,7 +48,7 @@ internal sealed class FixedPoseSmoothnessTest {
   public bool IsActive => _active;
   public bool IsComplete => _active &&
       Stopwatch.GetTimestamp() - _startTimestamp >=
-      TestSeconds * Stopwatch.Frequency;
+          TestSeconds * Stopwatch.Frequency;
 
   public void Start() {
     _startTimestamp = Stopwatch.GetTimestamp();
@@ -85,11 +85,11 @@ internal sealed class FixedPoseSmoothnessTest {
   };
 
   public void Record(
-      int unityFrame, int tickInFrame, float fixedTime,
-      long targetTimestamp, PoseBracketStatus status,
-      TrackedPoseValue source, bool headApplied, Vector3 observedPosition,
-      float headVerticalVelocity, bool jumpProtectionActive,
-      bool forwardCorrectionSuppressed, long timelineCorrectionTicks
+      int unityFrame, int tickInFrame, float fixedTime, long targetTimestamp,
+      PoseBracketStatus status, TrackedPoseValue source, bool headApplied,
+      Vector3 observedPosition, float headVerticalVelocity,
+      bool jumpProtectionActive, bool forwardCorrectionSuppressed,
+      long timelineCorrectionTicks
   ) {
     if (!_active || _count >= _rows.Length)
       return;
@@ -131,9 +131,7 @@ internal sealed class FixedPoseSmoothnessTest {
     File.WriteAllText(
         Path.Combine(directory, "summary.txt"), MetricsText(metrics)
     );
-    File.WriteAllText(
-        Path.Combine(directory, "plot.html"), BuildHtml(metrics)
-    );
+    File.WriteAllText(Path.Combine(directory, "plot.html"), BuildHtml(metrics));
     MelonLogger.Msg(
         "Fixed-pose smoothness test " + (metrics.Passed ? "PASSED" : "FAILED") +
         ": " + directory
@@ -149,9 +147,9 @@ internal sealed class FixedPoseSmoothnessTest {
     if (elapsed <= StationaryBeforeSeconds)
       return 0f;
     return (float)Math.Min(
-        MovementSeconds,
-        Math.Max(0.0, elapsed - StationaryBeforeSeconds)
-    ) * SpeedMetresPerSecond;
+               MovementSeconds, Math.Max(0.0, elapsed - StationaryBeforeSeconds)
+           ) *
+        SpeedMetresPerSecond;
   }
 
   private float JumpHeightAt(long timestamp) {
@@ -165,8 +163,8 @@ internal sealed class FixedPoseSmoothnessTest {
     return 0f;
   }
 
-  private double SecondsSinceStart(long timestamp) =>
-      (timestamp - _startTimestamp) / (double)Stopwatch.Frequency;
+  private double SecondsSinceStart(long timestamp
+  ) => (timestamp - _startTimestamp) / (double)Stopwatch.Frequency;
 
   private Metrics CalculateMetrics() {
     var applied = 0;
@@ -206,15 +204,13 @@ internal sealed class FixedPoseSmoothnessTest {
         jumpProtectedTicks++;
       if (row.ForwardCorrectionSuppressed)
         suppressedCorrectionTicks++;
-      applicationErrorMax = Math.Max(
-          applicationErrorMax, Math.Abs(row.ObservedX - row.SourceX)
-      );
+      applicationErrorMax =
+          Math.Max(applicationErrorMax, Math.Abs(row.ObservedX - row.SourceX));
       if (SecondsSinceStart(row.RecordedTimestamp) >= 2.6 &&
           row.TimelineCorrectionTicks > 0)
         resumedCorrectionTicks++;
       var targetTime = SecondsSinceStart(row.TargetTimestamp);
-      if (row.JumpProtectionActive && targetTime >= 1.7 &&
-          targetTime <= 2.4) {
+      if (row.JumpProtectionActive && targetTime >= 1.7 && targetTime <= 2.4) {
         if (previousProtectedRise.HasValue) {
           var previous = previousProtectedRise.Value;
           var deltaTime = row.FixedTime - previous.FixedTime;
@@ -233,12 +229,9 @@ internal sealed class FixedPoseSmoothnessTest {
       if (row.IdealTargetX >= 0.20f &&
           row.IdealTargetX <= MovementSeconds - 0.20f) {
         interpolationErrorMax = Math.Max(
-            interpolationErrorMax,
-            Math.Abs(row.SourceX - row.IdealTargetX)
+            interpolationErrorMax, Math.Abs(row.SourceX - row.IdealTargetX)
         );
-        lagValues[lagCount++] = Math.Abs(
-            row.CurrentIdealX - row.ObservedX
-        );
+        lagValues[lagCount++] = Math.Abs(row.CurrentIdealX - row.ObservedX);
         if (previousMovement.HasValue) {
           var previous = previousMovement.Value;
           var deltaTime = row.FixedTime - previous.FixedTime;
@@ -259,17 +252,18 @@ internal sealed class FixedPoseSmoothnessTest {
       catchUpFrames++;
     maximumTicksInFrame = Math.Max(maximumTicksInFrame, ticksInFrame);
     Array.Sort(lagValues, 0, lagCount);
-    var lagP95 = lagCount == 0 ? double.PositiveInfinity :
-        lagValues[Math.Min(lagCount - 1, (int)(lagCount * 0.95))];
-    var lagMax = lagCount == 0 ? double.PositiveInfinity :
-        lagValues[lagCount - 1];
-    var velocityRms = movementPairs == 0 ? double.PositiveInfinity :
-        Math.Sqrt(velocitySquaredError / movementPairs);
+    var lagP95 = lagCount == 0
+        ? double.PositiveInfinity
+        : lagValues[Math.Min(lagCount - 1, (int)(lagCount * 0.95))];
+    var lagMax =
+        lagCount == 0 ? double.PositiveInfinity : lagValues[lagCount - 1];
+    var velocityRms = movementPairs == 0
+        ? double.PositiveInfinity
+        : Math.Sqrt(velocitySquaredError / movementPairs);
     var appliedRate = _count == 0 ? 0.0 : applied / (double)_count;
     var passed = _count >= 200 && appliedRate >= 0.99 &&
-        interpolationErrorMax <= 0.0005 &&
-        applicationErrorMax <= 0.0005 && velocityRms <= 0.15 &&
-        velocityErrorMax <= 0.30 && lagP95 <= 0.10 &&
+        interpolationErrorMax <= 0.0005 && applicationErrorMax <= 0.0005 &&
+        velocityRms <= 0.15 && velocityErrorMax <= 0.30 && lagP95 <= 0.10 &&
         lagMax <= 0.16 && monotonicViolations == 0 &&
         maximumTicksInFrame >= 2 && suppressedCorrectionTicks >= 1 &&
         resumedCorrectionTicks >= 1 && protectedRiseVelocityPairs >= 20 &&
@@ -319,43 +313,36 @@ internal sealed class FixedPoseSmoothnessTest {
     public double ProtectedRiseVelocityMaxError;
   }
 
-  private static string MetricsText(Metrics metrics) =>
-      "result=" + (metrics.Passed ? "PASS" : "FAIL") + Environment.NewLine +
+  private static string MetricsText(Metrics metrics
+  ) => "result=" + (metrics.Passed ? "PASS" : "FAIL") + Environment.NewLine +
       "fixed_ticks=" + metrics.Rows + Environment.NewLine +
       "head_applied_ticks=" + metrics.Applied + Environment.NewLine +
       "head_applied_rate=" + F(metrics.AppliedRate) + Environment.NewLine +
-      "movement_velocity_pairs=" + metrics.MovementPairs +
-      Environment.NewLine +
-      "catch_up_render_frames=" + metrics.CatchUpFrames +
-      Environment.NewLine +
-      "maximum_ticks_in_render_frame=" + metrics.MaximumTicksInFrame +
-      Environment.NewLine +
-      "monotonic_violations=" + metrics.MonotonicViolations +
-      Environment.NewLine +
-      "maximum_interpolation_error_mm=" +
+      "movement_velocity_pairs=" + metrics.MovementPairs + Environment.NewLine +
+      "catch_up_render_frames=" + metrics.CatchUpFrames + Environment.NewLine +
+      "maximum_ticks_in_render_frame=" + metrics.MaximumTicksInFrame
+      + Environment.NewLine +
+      "monotonic_violations=" + metrics.MonotonicViolations
+      + Environment.NewLine + "maximum_interpolation_error_mm=" +
       F(metrics.InterpolationErrorMax * 1000.0) + Environment.NewLine +
       "maximum_application_error_mm=" +
       F(metrics.ApplicationErrorMax * 1000.0) + Environment.NewLine +
-      "velocity_rms_error_mps=" + F(metrics.VelocityRmsError) +
-      Environment.NewLine +
-      "velocity_maximum_error_mps=" + F(metrics.VelocityMaxError) +
-      Environment.NewLine +
-      "position_lag_p95_mm=" + F(metrics.LagP95 * 1000.0) +
-      Environment.NewLine +
-      "position_lag_maximum_mm=" + F(metrics.LagMax * 1000.0) +
-      Environment.NewLine +
-      "jump_protected_ticks=" + metrics.JumpProtectedTicks +
-      Environment.NewLine +
-      "forward_correction_suppressed_ticks=" +
-      metrics.SuppressedCorrectionTicks +
-      Environment.NewLine +
-      "post_rise_correction_ticks=" + metrics.ResumedCorrectionTicks +
-      Environment.NewLine +
-      "protected_rise_velocity_pairs=" +
-      metrics.ProtectedRiseVelocityPairs + Environment.NewLine +
-      "protected_rise_velocity_maximum_error_mps=" +
-      F(metrics.ProtectedRiseVelocityMaxError) +
-      Environment.NewLine;
+      "velocity_rms_error_mps=" +
+      F(metrics.VelocityRmsError) + Environment.NewLine +
+      "velocity_maximum_error_mps=" +
+      F(metrics.VelocityMaxError) + Environment.NewLine +
+      "position_lag_p95_mm=" + F(metrics.LagP95 * 1000.0) + Environment.NewLine
+      + "position_lag_maximum_mm=" +
+      F(metrics.LagMax * 1000.0) + Environment.NewLine +
+      "jump_protected_ticks=" + metrics.JumpProtectedTicks + Environment.NewLine
+      +
+      "forward_correction_suppressed_ticks=" + metrics.SuppressedCorrectionTicks
+      + Environment.NewLine +
+      "post_rise_correction_ticks=" + metrics.ResumedCorrectionTicks
+      + Environment.NewLine +
+      "protected_rise_velocity_pairs=" + metrics.ProtectedRiseVelocityPairs
+      + Environment.NewLine + "protected_rise_velocity_maximum_error_mps=" +
+      F(metrics.ProtectedRiseVelocityMaxError) + Environment.NewLine;
 
   private void WriteCsv(string path) {
     using var writer = new StreamWriter(path, false);
@@ -365,14 +352,16 @@ internal sealed class FixedPoseSmoothnessTest {
         "observed_x,current_ideal_x,interpolation_error_mm," +
         "application_error_mm,position_lag_mm,status,head_applied," +
         "head_vertical_velocity_mps,jump_protection_active," +
-        "forward_correction_suppressed,timeline_correction_us"
-        + ",ideal_target_y,source_y,observed_y,current_ideal_y"
+        "forward_correction_suppressed,timeline_correction_us" +
+        ",ideal_target_y,source_y,observed_y,current_ideal_y"
     );
     for (var i = 0; i < _count; i++) {
       var row = _rows[i];
       writer.Write(i);
-      writer.Write(','); writer.Write(row.UnityFrame);
-      writer.Write(','); writer.Write(row.TickInFrame);
+      writer.Write(',');
+      writer.Write(row.UnityFrame);
+      writer.Write(',');
+      writer.Write(row.TickInFrame);
       W(writer, row.FixedTime);
       W(writer, SecondsSinceStart(row.TargetTimestamp));
       W(writer, SecondsSinceStart(row.RecordedTimestamp));
@@ -383,15 +372,17 @@ internal sealed class FixedPoseSmoothnessTest {
       W(writer, (row.SourceX - row.IdealTargetX) * 1000.0);
       W(writer, (row.ObservedX - row.SourceX) * 1000.0);
       W(writer, (row.CurrentIdealX - row.ObservedX) * 1000.0);
-      writer.Write(','); writer.Write(row.Status);
-      writer.Write(','); writer.Write(row.HeadApplied ? 1 : 0);
+      writer.Write(',');
+      writer.Write(row.Status);
+      writer.Write(',');
+      writer.Write(row.HeadApplied ? 1 : 0);
       W(writer, row.HeadVerticalVelocity);
-      writer.Write(','); writer.Write(row.JumpProtectionActive ? 1 : 0);
-      writer.Write(','); writer.Write(
-          row.ForwardCorrectionSuppressed ? 1 : 0
-      );
-      W(writer, row.TimelineCorrectionTicks /
-                (Stopwatch.Frequency / 1000000.0));
+      writer.Write(',');
+      writer.Write(row.JumpProtectionActive ? 1 : 0);
+      writer.Write(',');
+      writer.Write(row.ForwardCorrectionSuppressed ? 1 : 0);
+      W(writer,
+        row.TimelineCorrectionTicks / (Stopwatch.Frequency / 1000000.0));
       W(writer, row.IdealTargetY);
       W(writer, row.SourceY);
       W(writer, row.ObservedY);
@@ -415,21 +406,33 @@ internal sealed class FixedPoseSmoothnessTest {
     var currentY = new StringBuilder();
     for (var i = 0; i < _count; i++) {
       var row = _rows[i];
-      var time = Math.Max(0.0, Math.Min(
-          TestSeconds, SecondsSinceStart(row.RecordedTimestamp)
-      ));
-      AppendPoint(ideal, left + time / TestSeconds * plotWidth,
-                  top + (3.2 - row.IdealTargetX) / 3.2 * plotHeight);
-      AppendPoint(observed, left + time / TestSeconds * plotWidth,
-                  top + (3.2 - row.ObservedX) / 3.2 * plotHeight);
-      AppendPoint(current, left + time / TestSeconds * plotWidth,
-                  top + (3.2 - row.CurrentIdealX) / 3.2 * plotHeight);
-      AppendPoint(idealY, left + time / TestSeconds * plotWidth,
-                  top + (2.8 - row.IdealTargetY) / 1.2 * plotHeight);
-      AppendPoint(observedY, left + time / TestSeconds * plotWidth,
-                  top + (2.8 - row.ObservedY) / 1.2 * plotHeight);
-      AppendPoint(currentY, left + time / TestSeconds * plotWidth,
-                  top + (2.8 - row.CurrentIdealY) / 1.2 * plotHeight);
+      var time = Math.Max(
+          0.0, Math.Min(TestSeconds, SecondsSinceStart(row.RecordedTimestamp))
+      );
+      AppendPoint(
+          ideal, left + time / TestSeconds * plotWidth,
+          top + (3.2 - row.IdealTargetX) / 3.2 * plotHeight
+      );
+      AppendPoint(
+          observed, left + time / TestSeconds * plotWidth,
+          top + (3.2 - row.ObservedX) / 3.2 * plotHeight
+      );
+      AppendPoint(
+          current, left + time / TestSeconds * plotWidth,
+          top + (3.2 - row.CurrentIdealX) / 3.2 * plotHeight
+      );
+      AppendPoint(
+          idealY, left + time / TestSeconds * plotWidth,
+          top + (2.8 - row.IdealTargetY) / 1.2 * plotHeight
+      );
+      AppendPoint(
+          observedY, left + time / TestSeconds * plotWidth,
+          top + (2.8 - row.ObservedY) / 1.2 * plotHeight
+      );
+      AppendPoint(
+          currentY, left + time / TestSeconds * plotWidth,
+          top + (2.8 - row.CurrentIdealY) / 1.2 * plotHeight
+      );
     }
     return "<!doctype html><meta charset=\"utf-8\"><title>Fixed HMD " +
         "smoothness test</title><style>body{font:15px system-ui;background:#111;" +
@@ -439,12 +442,10 @@ internal sealed class FixedPoseSmoothnessTest {
         "svg{max-width:100%;background:#181818;border:1px solid #444}" +
         ".axis{stroke:#777}.grid{stroke:#333}.ideal{stroke:#67a9ff}" +
         ".observed{stroke:#ffae57}.current{stroke:#8b8b8b}</style>" +
-        "<h1 class=\"" +
-        (metrics.Passed ? "pass\">PASS" : "fail\">FAIL") +
+        "<h1 class=\"" + (metrics.Passed ? "pass\">PASS" : "fail\">FAIL") +
         "</h1><p>Mock HMD moves sideways at 1 m/s. A 60 ms hitch is " +
         "injected while the mock headset is rising at 1 m/s.</p>" +
-        "<div class=\"cards\">" +
-        Card("Fixed ticks", metrics.Rows.ToString()) +
+        "<div class=\"cards\">" + Card("Fixed ticks", metrics.Rows.ToString()) +
         Card("Max ticks/frame", metrics.MaximumTicksInFrame.ToString()) +
         Card("Velocity RMS error", F(metrics.VelocityRmsError) + " m/s") +
         Card("p95 position lag", F(metrics.LagP95 * 1000) + " mm") +
@@ -468,8 +469,8 @@ internal sealed class FixedPoseSmoothnessTest {
         "<text x=\"1145\" y=\"470\">5 s</text>" +
         "<text x=\"25\" y=\"445\">0 m</text>" +
         "<text x=\"25\" y=\"35\">3.2 m</text></g></svg>" +
-        "<h2>Vertical jump pose</h2><svg viewBox=\"0 0 " + width +
-        " " + height + "\"><path class=\"grid\" d=\"M70 25V445" +
+        "<h2>Vertical jump pose</h2><svg viewBox=\"0 0 " + width + " " +
+        height + "\"><path class=\"grid\" d=\"M70 25V445" +
         "M290 25V445M510 25V445M730 25V445M950 25V445" +
         "M1170 25V445\"/><path class=\"axis\" d=\"M70 445H1170" +
         "M70 25V445\"/>" + Polyline("current", currentY) +
@@ -477,17 +478,17 @@ internal sealed class FixedPoseSmoothnessTest {
         "<g fill=\"#aaa\"><text x=\"65\" y=\"470\">0 s</text>" +
         "<text x=\"1145\" y=\"470\">5 s</text>" +
         "<text x=\"25\" y=\"445\">1.6 m</text>" +
-        "<text x=\"25\" y=\"35\">2.8 m</text></g></svg>" +
-        "<pre>" + Escape(MetricsText(metrics)) + "</pre>";
+        "<text x=\"25\" y=\"35\">2.8 m</text></g></svg>" + "<pre>" +
+        Escape(MetricsText(metrics)) + "</pre>";
   }
 
-  private static string Card(string name, string value) =>
-      "<div class=\"card\"><div>" + Escape(name) + "</div><strong>" +
-      Escape(value) + "</strong></div>";
+  private static string
+  Card(string name, string value) => "<div class=\"card\"><div>" +
+      Escape(name) + "</div><strong>" + Escape(value) + "</strong></div>";
 
-  private static string Polyline(string css, StringBuilder points) =>
-      "<polyline class=\"" + css + "\" fill=\"none\" stroke-width=\"2\" " +
-      "points=\"" + points + "\"/>";
+  private static string
+  Polyline(string css, StringBuilder points) => "<polyline class=\"" + css +
+      "\" fill=\"none\" stroke-width=\"2\" " + "points=\"" + points + "\"/>";
 
   private static void AppendPoint(StringBuilder result, double x, double y) {
     if (result.Length > 0)
@@ -495,11 +496,11 @@ internal sealed class FixedPoseSmoothnessTest {
     result.Append(F(x)).Append(',').Append(F(y));
   }
 
-  private static string Escape(string value) => value.Replace("&", "&amp;")
-      .Replace("<", "&lt;").Replace(">", "&gt;");
+  private static string Escape(string value
+  ) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
-  private static string F(double value) =>
-      value.ToString("0.######", CultureInfo.InvariantCulture);
+  private static string F(double value
+  ) => value.ToString("0.######", CultureInfo.InvariantCulture);
 
   private static void W(TextWriter writer, double value) {
     writer.Write(',');

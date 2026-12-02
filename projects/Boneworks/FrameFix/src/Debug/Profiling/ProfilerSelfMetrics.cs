@@ -33,9 +33,8 @@ internal static class ProfilerSelfMetrics {
     _fixedUpdateTicks += Stopwatch.GetTimestamp() - started;
   }
 
-  public static void AddGui(
-      long started, long heapBefore, long heapAfter, EventType eventType
-  ) {
+  public static void
+  AddGui(long started, long heapBefore, long heapAfter, EventType eventType) {
     _guiTicks += Stopwatch.GetTimestamp() - started;
     _guiManagedHeapDelta += heapAfter - heapBefore;
     _guiCalls++;
@@ -69,7 +68,7 @@ internal static class ProfilerSelfMetrics {
     return result;
   }
 
-  public static double Milliseconds(long ticks) =>
-      ticks * 1000.0 / Stopwatch.Frequency;
+  public static double Milliseconds(long ticks) => ticks *
+      1000.0 / Stopwatch.Frequency;
 }
 #endif

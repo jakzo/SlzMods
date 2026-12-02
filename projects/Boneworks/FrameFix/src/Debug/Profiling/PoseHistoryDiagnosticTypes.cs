@@ -2,16 +2,14 @@ using System.Runtime.InteropServices;
 
 namespace Sst.BoneworksFrameFix;
 
-internal struct FixedPoseObservation
-{
+internal struct FixedPoseObservation {
   public int UnityFrame;
   public float FixedTime;
   public float RealtimeSinceStartup;
   public PoseHistorySample Sample;
 }
 
-internal struct ResampledFixedPoseObservation
-{
+internal struct ResampledFixedPoseObservation {
   public int UnityFrame;
   public float FixedTime;
   public long TargetTimestamp;
@@ -32,8 +30,7 @@ internal struct ResampledFixedPoseObservation
 }
 
 [StructLayout(LayoutKind.Auto)]
-internal partial struct PoseHistorySample
-{
+internal partial struct PoseHistorySample {
   public long QueryTicks;
   public int HeadDeviceIndex;
   public int LeftDeviceIndex;

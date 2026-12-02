@@ -33,17 +33,15 @@ internal sealed class ResolvedCpuSample {
   public string Method;
   public long NativeOffset;
 
-  public string DisplayName => Method == null
-      ? Module + (NativeOffset == 0
-          ? " (native or unresolved)"
-          : "+0x" + (NativeOffset & ~0xFFL).ToString("X"))
-      : Type + "." + Method;
+  public string DisplayName => Method == null ? Module +
+          (NativeOffset == 0 ? " (native or unresolved)"
+                             : "+0x" + (NativeOffset & ~0xFFL).ToString("X"))
+                                              : Type + "." + Method;
 
-  public string ExactDisplayName => Method == null
-      ? Module + (NativeOffset == 0
-          ? " (native or unresolved)"
-          : "+0x" + NativeOffset.ToString("X"))
-      : Type + "." + Method;
+  public string ExactDisplayName => Method == null ? Module +
+          (NativeOffset == 0 ? " (native or unresolved)"
+                             : "+0x" + NativeOffset.ToString("X"))
+                                                   : Type + "." + Method;
 }
 
 internal static class NativeMethodCatalog {
@@ -96,22 +94,20 @@ internal static class NativeMethodCatalog {
         };
       } else {
         result = new ResolvedCpuSample {
-        Module = module == null ? "unknown" : module.Name,
-        NativeOffset = module == null ? 0 : instructionPointer - module.Start,
-      };
+          Module = module == null ? "unknown" : module.Name,
+          NativeOffset = module == null ? 0 : instructionPointer - module.Start,
+        };
       }
     } else {
       result = ResolveGameAssembly(instructionPointer, module);
     }
 
-    lock (Sync)
-      ResolutionCache[instructionPointer] = result;
+    lock (Sync) ResolutionCache[instructionPointer] = result;
     return result;
   }
 
-  private static ResolvedCpuSample ResolveGameAssembly(
-      long instructionPointer, NativeModuleRange module
-  ) {
+  private static ResolvedCpuSample
+  ResolveGameAssembly(long instructionPointer, NativeModuleRange module) {
 
     var symbols = _symbols;
     var low = 0;
@@ -133,9 +129,8 @@ internal static class NativeMethodCatalog {
       };
 
     var symbol = symbols[found];
-    var nextAddress = found + 1 < symbols.Length
-        ? symbols[found + 1].Address
-        : module.End;
+    var nextAddress =
+        found + 1 < symbols.Length ? symbols[found + 1].Address : module.End;
     if (instructionPointer >= nextAddress ||
         instructionPointer - symbol.Address > 65536)
       return new ResolvedCpuSample {
@@ -172,15 +167,14 @@ internal static class NativeMethodCatalog {
           MethodBase[] methods;
           try {
             var flags = BindingFlags.DeclaredOnly | BindingFlags.Instance |
-                        BindingFlags.Static | BindingFlags.Public |
-                        BindingFlags.NonPublic;
+                BindingFlags.Static | BindingFlags.Public |
+                BindingFlags.NonPublic;
             var ordinary = type.GetMethods(flags);
             var constructors = type.GetConstructors(flags);
             methods = new MethodBase[ordinary.Length + constructors.Length];
             Array.Copy(ordinary, methods, ordinary.Length);
             Array.Copy(
-                constructors, 0, methods, ordinary.Length,
-                constructors.Length
+                constructors, 0, methods, ordinary.Length, constructors.Length
             );
           } catch {
             continue;
@@ -188,8 +182,10 @@ internal static class NativeMethodCatalog {
 
           foreach (var method in methods) {
             try {
-              var field = UnhollowerUtils
-                  .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(method);
+              var field =
+                  UnhollowerUtils
+                      .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(method
+                      );
               if (field == null)
                 continue;
               var methodInfo = (IntPtr)field.GetValue(null);
@@ -198,12 +194,15 @@ internal static class NativeMethodCatalog {
               var nativeAddress = Marshal.ReadIntPtr(methodInfo).ToInt64();
               if (nativeAddress == 0 || byAddress.ContainsKey(nativeAddress))
                 continue;
-              byAddress.Add(nativeAddress, new NativeMethodSymbol {
-                Address = nativeAddress,
-                AssemblyName = assembly.GetName().Name,
-                TypeName = type.FullName ?? type.Name,
-                MethodName = FormatMethod(method),
-              });
+              byAddress.Add(
+                  nativeAddress,
+                  new NativeMethodSymbol {
+                    Address = nativeAddress,
+                    AssemblyName = assembly.GetName().Name,
+                    TypeName = type.FullName ?? type.Name,
+                    MethodName = FormatMethod(method),
+                  }
+              );
             } catch {
               // Ordinary managed methods do not have IL2CPP metadata fields.
             }
@@ -216,13 +215,15 @@ internal static class NativeMethodCatalog {
       var dumpCount = gameAssembly == null
           ? 0
           : AddIl2CppDumperSymbols(
-              byAddress, gameAssembly.Start, il2CppDumperScriptPath
-          );
+                byAddress, gameAssembly.Start, il2CppDumperScriptPath
+            );
       _dumperSymbolCount = dumpCount;
 
       var symbols = new NativeMethodSymbol[byAddress.Count];
       byAddress.Values.CopyTo(symbols, 0);
-      Array.Sort(symbols, (left, right) => left.Address.CompareTo(right.Address));
+      Array.Sort(
+          symbols, (left, right) => left.Address.CompareTo(right.Address)
+      );
       _symbols = symbols;
       NativePdbSymbolResolver.Initialize(_modules);
       _complete = true;
@@ -232,7 +233,9 @@ internal static class NativeMethodCatalog {
           $"{stopwatch.Elapsed.TotalSeconds:0.0} seconds."
       );
     } catch (Exception exception) {
-      MelonLogger.Warning("Could not build IL2CPP method catalog: " + exception);
+      MelonLogger.Warning(
+          "Could not build IL2CPP method catalog: " + exception
+      );
     } finally {
       _building = false;
     }
@@ -265,9 +268,8 @@ internal static class NativeMethodCatalog {
             );
             continue;
           }
-          if (relativeAddress < 0 || !trimmed.StartsWith(
-                  "\"Name\":", StringComparison.Ordinal
-              ))
+          if (relativeAddress < 0 ||
+              !trimmed.StartsWith("\"Name\":", StringComparison.Ordinal))
             continue;
 
           var name = ReadJsonString(trimmed.Substring(7).Trim());
@@ -276,12 +278,17 @@ internal static class NativeMethodCatalog {
           if (name.Length == 0 || byAddress.ContainsKey(address))
             continue;
           var separator = name.LastIndexOf("$$", StringComparison.Ordinal);
-          byAddress.Add(address, new NativeMethodSymbol {
-            Address = address,
-            AssemblyName = "IL2CPP dump",
-            TypeName = separator > 0 ? name.Substring(0, separator) : "IL2CPP",
-            MethodName = separator > 0 ? name.Substring(separator + 2) : name,
-          });
+          byAddress.Add(
+              address,
+              new NativeMethodSymbol {
+                Address = address,
+                AssemblyName = "IL2CPP dump",
+                TypeName =
+                    separator > 0 ? name.Substring(0, separator) : "IL2CPP",
+                MethodName =
+                    separator > 0 ? name.Substring(separator + 2) : name,
+              }
+          );
           count++;
         }
       }
@@ -296,8 +303,7 @@ internal static class NativeMethodCatalog {
   private static string ReadJsonString(string value) {
     if (value.EndsWith(",", StringComparison.Ordinal))
       value = value.Substring(0, value.Length - 1).TrimEnd();
-    if (value.Length < 2 || value[0] != '"' ||
-        value[value.Length - 1] != '"')
+    if (value.Length < 2 || value[0] != '"' || value[value.Length - 1] != '"')
       return "";
     var output = new System.Text.StringBuilder(value.Length - 2);
     for (var i = 1; i < value.Length - 1; i++) {
@@ -317,10 +323,18 @@ internal static class NativeMethodCatalog {
         }
       } else {
         switch (escaped) {
-          case 'n': output.Append('\n'); break;
-          case 'r': output.Append('\r'); break;
-          case 't': output.Append('\t'); break;
-          default: output.Append(escaped); break;
+        case 'n':
+          output.Append('\n');
+          break;
+        case 'r':
+          output.Append('\r');
+          break;
+        case 't':
+          output.Append('\t');
+          break;
+        default:
+          output.Append(escaped);
+          break;
         }
       }
     }
@@ -369,7 +383,9 @@ internal static class NativeMethodCatalog {
   private static NativeModuleRange FindModule(string name) {
     var modules = _modules;
     for (var i = 0; i < modules.Length; i++) {
-      if (string.Equals(modules[i].Name, name, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(
+              modules[i].Name, name, StringComparison.OrdinalIgnoreCase
+          ))
         return modules[i];
     }
     return null;

@@ -76,7 +76,7 @@ namespace Sst.BoneworksFrameFix.Debug.Gunfly
           Resolve("/actions/" + set + "/in/ThumbStickTouch", touches);
         }
 
-        var h = new HarmonyLib.Harmony("jakzo.gunfly.benchmarks.inputs");
+        var h = new HarmonyLib.Harmony("framefix.gunfly.benchmarks.inputs");
         h.Patch(AccessTools.Method(typeof(CVRInput), "UpdateActionState"), postfix: new HarmonyMethod(typeof(NativeInputs).GetMethod("AfterActionUpdate")));
         h.Patch(AccessTools.Method(typeof(CVRInput), "GetAnalogActionData"), postfix: new HarmonyMethod(typeof(NativeInputs).GetMethod("AnalogPostfix")));
         h.Patch(AccessTools.Method(typeof(CVRInput), "GetDigitalActionData"), postfix: new HarmonyMethod(typeof(NativeInputs).GetMethod("DigitalPostfix")));

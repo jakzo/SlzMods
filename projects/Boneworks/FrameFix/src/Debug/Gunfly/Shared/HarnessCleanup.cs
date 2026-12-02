@@ -32,7 +32,7 @@ namespace Sst.BoneworksFrameFix.Debug.Gunfly
     internal static void RemoveHooks()
     {
       RequireIdle();
-      foreach (var owner in HarmonyLib.Harmony.GetAllPatchedMethods().SelectMany(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners).Distinct().Where(o => o.StartsWith("jakzo.gunfly.")).ToArray())
+      foreach (var owner in HarmonyLib.Harmony.GetAllPatchedMethods().SelectMany(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners).Distinct().Where(o => o.StartsWith("framefix.gunfly.")).ToArray())
       {
         var h = new HarmonyLib.Harmony(owner);
         var self = typeof(HarmonyLib.Harmony).GetMethod("UnpatchSelf", Type.EmptyTypes);

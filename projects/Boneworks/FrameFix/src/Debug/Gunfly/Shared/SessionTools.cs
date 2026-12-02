@@ -22,7 +22,7 @@ namespace Sst.BoneworksFrameFix.Debug.Gunfly
         s.AppendLine("scene=" + SceneManager.GetActiveScene().name);
         s.AppendLine("mods=" + string.Join(",", MelonLoader.MelonHandler.Mods.Select(m => m.Info.Name)));
         s.AppendLine("oldBenchmarkAssemblies=" + string.Join(",", AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name).Where(n => n.StartsWith("GunflyMeasurements"))));
-        s.AppendLine("experimentalHooks=" + string.Join(",", HarmonyLib.Harmony.GetAllPatchedMethods().SelectMany(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners).Distinct().Where(o => o.StartsWith("jakzo.gunfly."))));
+        s.AppendLine("experimentalHooks=" + string.Join(",", HarmonyLib.Harmony.GetAllPatchedMethods().SelectMany(m => HarmonyLib.Harmony.GetPatchInfo(m).Owners).Distinct().Where(o => o.StartsWith("framefix.gunfly."))));
         s.AppendLine("XR=" + UnityEngine.XR.XRSettings.enabled + " device=" + UnityEngine.XR.XRSettings.loadedDeviceName + " pause=" + SteamVR_Render.pauseRendering);
         var rig = UnityEngine.Object.FindObjectOfType<RigManager>();
         if (!rig)
@@ -105,7 +105,7 @@ namespace Sst.BoneworksFrameFix.Debug.Gunfly
 
     public static string GuardInvalidDevice()
     {
-      var h = new HarmonyLib.Harmony("jakzo.boneworks.openvr-role-compatibility");
+      var h = new HarmonyLib.Harmony("framefix.openvr-role-compatibility");
       h.Patch(HarmonyLib.AccessTools.Method(typeof(CVRSystem), "IsTrackedDeviceConnected"), prefix: new HarmonyLib.HarmonyMethod(typeof(SessionTools).GetMethod("InvalidDevicePrefix")));
       h.Patch(HarmonyLib.AccessTools.Method(typeof(CVRSystem), "GetTrackedDeviceIndexForControllerRole"), postfix: new HarmonyLib.HarmonyMethod(typeof(SessionTools).GetMethod("RoleIndexPostfix")));
       h.Patch(HarmonyLib.AccessTools.Method(typeof(CVRSystem), "GetControllerRoleForTrackedDeviceIndex"), postfix: new HarmonyLib.HarmonyMethod(typeof(SessionTools).GetMethod("DeviceRolePostfix")));

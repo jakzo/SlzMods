@@ -5,22 +5,26 @@
   </Target>
 
   <PropertyGroup>
-    <CopyIntoGameAfterBuild>true</CopyIntoGameAfterBuild>
+    <CopyIntoGameAfterBuild>false</CopyIntoGameAfterBuild>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/FrameFix</PathMap>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
     <ProjectGuid>{7691E80B-F5BD-43D7-BD04-438EC93C7FB4}</ProjectGuid>
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="native-input/bin/$(Configuration)/net472/FrameFix.InputCapture.exe"
-      LogicalName="FrameFix.InputCapture.exe" />
+    <EmbeddedResource Include="native/bin/Release/FrameFix.Input.dll" LogicalName="FrameFix.Input.dll" />
     <Compile Include="AppVersion.cs" />
     <Compile Include="src/**/*.cs" Exclude="src/Debug/**/*.cs" />
     <Compile Include="src/Debug/**/*.cs" Exclude="src/Debug/Gunfly/**/*.cs" Condition=" '$(Configuration)' == 'Debug' " />
-    <Compile Include="../../../common/Utilities/Metadata.cs" />
     <Compile Include="../../../common/Boneworks/Il2CppNullable.cs" Condition=" '$(Configuration)' == 'Debug' " />
   </ItemGroup>
-  <Target Name="BuildInputCapture" BeforeTargets="PrepareForBuild">
-    <MSBuild Projects="native-input/FrameFix.InputCapture.csproj" Targets="Restore;Build"
-      Properties="Configuration=$(Configuration)" />
+
+  <Target Name="BuildNativeInput" BeforeTargets="PrepareResources"
+    Inputs="native/input_backend.cpp;native/input_backend.h;native/action_backend.cpp;native/action_backend.h;native/build.ps1"
+    Outputs="native/bin/Release/FrameFix.Input.dll">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/native/build.ps1&quot; -Configuration Release" />
   </Target>
 </Project>

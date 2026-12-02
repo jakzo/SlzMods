@@ -222,7 +222,7 @@ namespace Sst.BoneworksFrameFix.Debug.Gunfly
       Data_Manager.Instance.control_player.SendHeight();
       Data_Manager.Instance.control_player.STANDING();
       MagazineCollisionObserver.Attach(rig);
-      harmony = new HarmonyLib.Harmony("jakzo.gunfly.benchmarks.matrix");
+      harmony = new HarmonyLib.Harmony("framefix.gunfly.benchmarks.matrix");
       Patch(typeof(CVRSystem), "GetDeviceToAbsoluteTrackingPose", "Pose", true);
       Patch(typeof(CVRSystem), "IsTrackedDeviceConnected", "Connected", false);
       Patch(typeof(RigManager), "Update", "BeforeUpdate", false);

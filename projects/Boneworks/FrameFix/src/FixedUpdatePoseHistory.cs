@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Threading;
 using HarmonyLib;
 using MelonLoader;
 using StressLevelZero.Rig;
@@ -28,11 +27,14 @@ internal sealed partial class FixedUpdatePoseHistory
       new PoseHistoryBuffer(HistoryCapacity);
   private readonly FixedTimeMapper _timeMapper = new FixedTimeMapper();
   private readonly FixedTickTimeline _tickTimeline;
-  private readonly ManualResetEvent _stop = new ManualResetEvent(false);
-
+  private readonly InputStartupGrace _startupGrace = new InputStartupGrace();
   private CVRSystem _system;
-  private Thread _thread;
   private volatile bool _running;
+  private bool _startFailed;
+  private NativeInputBackend _native;
+  private bool _ownsNativeRecorder;
+  private readonly NativeInputBackend.HeadSample[] _headSamples = new NativeInputBackend.HeadSample[8192];
+  private long _headSamplesDropped;
 
   private int _lastUnityFrame = -1;
   private bool _jumpCatchUpDebt;
@@ -43,9 +45,10 @@ internal sealed partial class FixedUpdatePoseHistory
   private readonly SlowMotionReplayState _slowMotionReplay =
       new SlowMotionReplayState(Stopwatch.Frequency);
   private bool _suppressLiveSlowMotion;
+  private ControllerRig _slowMotionRig;
   private SteamControllerRig _currentSteamRig;
   private CurrentFixedPose _current;
-  private bool IsActive => _enabled && _running;
+  private bool IsActive => _enabled && _running && !_startupGrace.IsActive;
 
   private partial struct CurrentFixedPose
   {
@@ -105,9 +108,28 @@ internal sealed partial class FixedUpdatePoseHistory
   {
     if (!_enabled)
       return;
-    EnsureStarted();
     var now = Stopwatch.GetTimestamp();
+    var ready = SteamVR_Input.initialized && !SteamVR_Input.isStartupFrame;
+#if DEBUG
+    DebugAllowSyntheticUpdates(ref ready);
+#endif
+    if (SceneLoader.loading || !ready) {
+      if (_running || !_startupGrace.IsActive) {
+        StopSampler();
+        ResetInputPlayback();
+      }
+      _startupGrace.ObserveFrame(now / (double)Stopwatch.Frequency, true);
+#if DEBUG
+      DebugObserveFrame(now);
+#endif
+      return;
+    }
+    EnsureStarted();
+    DrainHeadSamples();
+    if (_running && _system != null) _buttonSampler.Start();
     _timeMapper.ObserveFrame(now, Time.time, Time.timeScale);
+    if (_startupGrace.ObserveFrame(now / (double)Stopwatch.Frequency, false))
+      ResetInputPlayback();
 #if DEBUG
     DebugObserveFrame(now);
 #endif
@@ -115,6 +137,16 @@ internal sealed partial class FixedUpdatePoseHistory
 
   public void ResetScene()
   {
+    ResetInputPlayback();
+    _startupGrace.Reset();
+#if DEBUG
+    DebugResetScene();
+#endif
+  }
+
+  private void ResetInputPlayback()
+  {
+    ReleaseSlowMotionOwnership();
     _current = new CurrentFixedPose();
     _lastUnityFrame = -1;
     _jumpCatchUpDebt = false;
@@ -123,20 +155,12 @@ internal sealed partial class FixedUpdatePoseHistory
     _suppressLiveSlowMotion = false;
     _currentSteamRig = null;
     _tickTimeline.Reset();
-#if DEBUG
-    DebugResetScene();
-#endif
   }
 
   public void Shutdown()
   {
-    _running = false;
-    _stop.Set();
-    if (_thread != null && !_thread.Join(2000))
-      MelonLogger.Warning("Fixed-pose sampler did not stop within two seconds."
-      );
-    _thread = null;
-    _buttonSampler.Dispose();
+    ReleaseSlowMotionOwnership();
+    StopSampler();
 #if DEBUG
     EndDiagnosticRun();
 #endif
@@ -144,31 +168,36 @@ internal sealed partial class FixedUpdatePoseHistory
       _instance = null;
   }
 
+  private void StopSampler() {
+    _running = false;
+    if (_ownsNativeRecorder) {
+      if (_native.Stop() == 1) _ownsNativeRecorder = false;
+      else MelonLogger.Warning("Native input sampler did not stop within two seconds; its module and resources remain loaded.");
+    }
+    _buttonSampler.Dispose();
+#if DEBUG
+    DebugStopSampler();
+#endif
+  }
+
   private void EnsureStarted()
   {
-    if (_running || _thread != null)
+    if (_running || _startFailed)
       return;
     try
     {
-      var synthetic = false;
 #if DEBUG
-      DebugPrepareSampler(ref synthetic);
+      if (DebugStartSyntheticSampler()) return;
 #endif
-      if (!synthetic)
-      {
-        _system = OpenVR.System;
-        if (_system == null)
-          return;
-        _buttonSampler.Start(_sampleRate);
-      }
+      _system = OpenVR.System;
+      if (_system == null) return;
+      _native = NativeInputBackend.Instance;
+      var table = NativeInputBackend.Interface(OpenVR.IVRSystem_Version);
+      if (_native.Start(System.Runtime.InteropServices.Marshal.ReadIntPtr(table, 11 * IntPtr.Size), _sampleRate) != 1)
+        throw new InvalidOperationException("Native pose sampler refused start.");
+      _ownsNativeRecorder = true;
+      _headSamplesDropped = 0;
       _running = true;
-      _thread = new Thread(SampleLoop)
-      {
-        IsBackground = true,
-        Name = "Boneworks fixed-pose history",
-        Priority = System.Threading.ThreadPriority.AboveNormal,
-      };
-      _thread.Start();
 #if DEBUG
       MelonLogger.Msg(
           "Fixed-update pose history active at " + _sampleRate + " Hz with " +
@@ -177,92 +206,46 @@ internal sealed partial class FixedUpdatePoseHistory
 #endif
     } catch (Exception exception)
     {
+      StopSampler();
       _system = null;
       _running = false;
-      _thread = null;
+      _startFailed = true;
       MelonLogger.Warning(
           "Could not start fixed-update pose history: " + exception.Message
       );
     }
   }
-  private void SampleLoop()
-  {
-    try
-    {
+  private void DrainHeadSamples() {
+    if (!_running || _native == null) return;
+    var count = _native.ReadHead(_headSamples, (uint)_headSamples.Length, out var stats);
+    for (var i = 0; i < count; ++i) {
+      var sample = _headSamples[i];
+      _history.Add(new PoseHistorySample {
+        Timestamp = _native.Timestamp(sample.Timestamp),
+        Head = new TrackedPoseValue { X = sample.X, Y = sample.Y, Z = sample.Z, IsValid = sample.Valid != 0 },
+      });
+    }
+    if (stats.Dropped != _headSamplesDropped) {
+      _headSamplesDropped = stats.Dropped;
+      ResetInputPlayback();
+    }
 #if DEBUG
-      if (DebugSampleLoop())
-        return;
+    DebugNativeSamplerStats(stats);
 #endif
-      using (Il2CppThreadRegistration.Attach())
-      {
-        using var wait = new SamplerWait(_stop);
-        var poses = new Il2CppStructArray<TrackedDevicePose_t>(
-            OpenVR.k_unMaxTrackedDeviceCount
-        );
-        var interval = Math.Max(1L, Stopwatch.Frequency / _sampleRate);
-        var next = Stopwatch.GetTimestamp();
-        while (_running)
-        {
-          var now = Stopwatch.GetTimestamp();
-          var remaining = next - now;
-          if (remaining > 0)
-          {
-            if (!wait.Until(next))
-              break;
-            continue;
-          }
-#if DEBUG
-          DebugSamplerTick(now, now - next, interval);
-#endif
-          SamplePoses(poses);
-          // Never burst-poll missed deadlines: those historical samples cannot be recovered.
-          next = SamplerSchedule.Next(next, Stopwatch.GetTimestamp(), interval);
-        }
-      }
-    } catch (Exception exception)
-    {
-      MelonLogger.Warning(
-          "Fixed-pose sampler stopped unexpectedly: " + exception.Message
-      );
-    } finally
-    {
+    if (stats.Running == 0) {
       _running = false;
-#if DEBUG
-      DebugSamplerStopped();
-#endif
+      _startFailed = true;
+      _buttonSampler.Dispose();
+      MelonLogger.Warning("Native input sampler stopped unexpectedly; using current game inputs.");
     }
-  }
-
-  private void SamplePoses(Il2CppStructArray<TrackedDevicePose_t> poses)
-  {
-    var sample = new PoseHistorySample();
-    var started = Stopwatch.GetTimestamp();
-    try
-    {
-      _system.GetDeviceToAbsoluteTrackingPose(
-          ETrackingUniverseOrigin.TrackingUniverseStanding, 0f, poses
-      );
-      var ended = Stopwatch.GetTimestamp();
-      sample.Timestamp = started + (ended - started) / 2;
-      sample.Head = ReadPose(poses, 0);
-#if DEBUG
-      DebugPopulateSample(ref sample, poses, ended - started);
-#endif
-    } catch
-    {
-#if DEBUG
-      DebugQueryFailed();
-#endif
-      sample.Timestamp = Stopwatch.GetTimestamp();
-    }
-    _history.Add(sample);
   }
 
   private void PrepareFixedTick(SteamControllerRig rig)
   {
+    DrainHeadSamples();
     _current = new CurrentFixedPose();
     _currentSteamRig = rig;
-    if (!_enabled || !_running)
+    if (!IsActive)
       return;
     var runFixedUpdates = rig._runFixedUpdates;
 #if DEBUG
@@ -392,9 +375,11 @@ internal sealed partial class FixedUpdatePoseHistory
 
   private void ResetButtonHistory()
   {
+#if DEBUG
+    InputReplayCapture.Reset();
+#endif
     _jumpButtons.Reset();
     _slowMotionButtons.Reset();
-    _slowMotionReplay.Reset();
   }
 
   private void DrainButtonSamples()
@@ -406,15 +391,14 @@ internal sealed partial class FixedUpdatePoseHistory
       {
         _jumpButtons.Reset();
         _slowMotionButtons.Reset();
-        _slowMotionReplay.Reset();
 #if DEBUG
         DebugButtonHistoryLost();
 #endif
       }
       if (buttons.Generation != _buttonSampler.Generation)
         continue;
-      var jumpChanged = _jumpButtons.Observe(buttons.Timestamp, buttons.Jump);
-      var slowChanged = _slowMotionButtons.Observe(buttons.Timestamp, buttons.SlowMotion);
+      var jumpChanged = (buttons.Updated & 1) != 0 && _jumpButtons.Observe(buttons.Timestamp, buttons.Jump);
+      var slowChanged = (buttons.Updated & 2) != 0 && _slowMotionButtons.Observe(buttons.Timestamp, buttons.SlowMotion);
 #if DEBUG
       DebugObserveButtons(buttons, jumpChanged, slowChanged);
 #endif
@@ -456,7 +440,47 @@ internal sealed partial class FixedUpdatePoseHistory
     var controller = SlowMotionButtonTiming.Controller(rig);
     if (!SlowMotionButtonTiming.IsSupported(controller))
       return;
+    AcquireSlowMotionOwnership(rig);
     _suppressLiveSlowMotion = true;
+  }
+
+  private void AcquireSlowMotionOwnership(ControllerRig rig) {
+    if (_slowMotionRig == rig) return;
+    ReleaseSlowMotionOwnership();
+    _slowMotionRig = rig;
+    if (rig._timeInput) {
+      // unscaledTime becomes the fixed clock inside FixedUpdate. These deadlines
+      // need the context-independent clock, including during catch-up batches.
+      var clock = ReadUnityClock();
+      _slowMotionReplay.AdoptPendingToggle(clock.Timestamp +
+          (long)Math.Round((rig._timeInputTimer - clock.Realtime) * Stopwatch.Frequency));
+      rig._timeInput = false;
+    }
+  }
+
+  private void ReleaseSlowMotionOwnership() {
+    if (_slowMotionRig && _slowMotionReplay.PendingToggleTimestamp != 0) {
+      var clock = ReadUnityClock();
+      _slowMotionRig._timeInputTimer = clock.Realtime + (float)(
+          (_slowMotionReplay.PendingToggleTimestamp - clock.Timestamp) / (double)Stopwatch.Frequency);
+      _slowMotionRig._timeInput = true;
+    }
+    _slowMotionRig = null;
+    _slowMotionReplay.Reset();
+  }
+
+  private static (long Timestamp, float Realtime) ReadUnityClock() {
+    var best = long.MaxValue;
+    var result = (Timestamp: 0L, Realtime: 0f);
+    for (var i = 0; i < 3; ++i) {
+      var before = Stopwatch.GetTimestamp();
+      var realtime = Time.realtimeSinceStartup;
+      var after = Stopwatch.GetTimestamp();
+      if (after - before >= best) continue;
+      best = after - before;
+      result = (before + best / 2, realtime);
+    }
+    return result;
   }
 
   private void EndControllerEarlyUpdate(ControllerRig rig)
@@ -488,11 +512,10 @@ internal sealed partial class FixedUpdatePoseHistory
   private void ObserveLiveButton(ButtonHistory history, long timestamp, long now,
       SampledButton state, string name)
   {
-    var wasRejected = history.NativeRejected;
-    history.ObserveLive(timestamp, now, ButtonMaximumAge, state,
-        Math.Max(Stopwatch.Frequency / 50, Stopwatch.Frequency * 2L / _sampleRate));
-    if (!wasRejected && history.NativeRejected)
-      MelonLogger.Warning("Legacy OpenVR " + name + " input disagrees with the game's action binding; using action-timestamp history for this controller configuration.");
+    var changed = history.ObserveLive(timestamp, now, ButtonMaximumAge, state);
+#if DEBUG
+    if (changed) InputReplayCapture.Live(timestamp, state, name == "jump");
+#endif
   }
 
   private void DeliverSlowMotionEvents(ControllerRig rig)
@@ -505,6 +528,7 @@ internal sealed partial class FixedUpdatePoseHistory
     var globalTime = health ? health.globalTimeControl : null;
     if (!globalTime)
       return;
+    AcquireSlowMotionOwnership(rig);
     while (true)
     {
       var edgeTimestamp = _slowMotionButtons.NextTimestamp;
@@ -520,7 +544,7 @@ internal sealed partial class FixedUpdatePoseHistory
             SlowMotionReplayCommand.ToggleTimeScale)
           globalTime.TOGGLE_TIMESCALE();
 #if DEBUG
-        DebugSlowMotionToggled();
+        DebugSlowMotionToggled(toggleTimestamp);
 #endif
         continue;
       }
@@ -535,7 +559,7 @@ internal sealed partial class FixedUpdatePoseHistory
           globalTime.DECREASE_TIMESCALE();
       }
 #if DEBUG
-      DebugSlowMotionEdge(command);
+      DebugSlowMotionEdge(command, edge.Timestamp);
 #endif
     }
     rig._timeInput = false;
@@ -560,6 +584,8 @@ internal sealed partial class FixedUpdatePoseHistory
   private void DeliverQueuedJump(ControllerRig rig)
   {
     if (!IsActive || !rig || !_current.Attempted || _current.TargetTimestamp == 0)
+      return;
+    if (!JumpButtonTiming.UsesAButton(JumpButtonTiming.Controller(rig)))
       return;
     while (_jumpButtons.TryConsume(_current.TargetTimestamp, out var edge))
     {
@@ -589,6 +615,8 @@ internal sealed partial class FixedUpdatePoseHistory
   {
     if (!IsActive || !_current.Attempted || _current.TargetTimestamp == 0 ||
         !rig)
+      return;
+    if (!JumpButtonTiming.UsesAButton(JumpButtonTiming.Controller(rig)))
       return;
     chargeInput = _current.FixedJumpButtonHeld;
   }
@@ -629,12 +657,13 @@ internal sealed partial class FixedUpdatePoseHistory
 
   private void FinishFixedTick()
   {
-    if (!_current.Attempted)
-      return;
 #if DEBUG
-    DebugFinishFixedTick();
+    if (_current.Attempted) DebugFinishFixedTick();
 #endif
+    ClearFixedTick();
+  }
 
+  private void ClearFixedTick() {
     _current.Available = false;
     _currentSteamRig = null;
   }
@@ -695,6 +724,11 @@ internal sealed partial class FixedUpdatePoseHistory
         return;
 #endif
       _instance?.FinishFixedTick();
+    }
+    [HarmonyFinalizer]
+    private static Exception Finalizer(Exception __exception) {
+      _instance?.ClearFixedTick();
+      return __exception;
     }
   }
 

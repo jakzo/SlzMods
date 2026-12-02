@@ -24,6 +24,9 @@ internal static class Program
       TestTimestampBracketing();
       TestHeadVerticalVelocityWindow();
       TestFixedTimeMapping();
+      TestInputStartupGrace();
+      CutsceneSkipTests.Run();
+      Pass();
       TestCatchUpFixedTickTimeline();
       TestButtonEdgeAssignment();
       TestButtonStateAtFixedTicks();
@@ -31,24 +34,12 @@ internal static class Program
       TestConcurrentSnapshots();
       TestPendingPreferences();
       TestSamplerSchedule();
-      TestButtonHistoryInitialization();
-      TestButtonsAcrossStall();
-      TestButtonResetAndFallback();
-      TestButtonBufferOverrun();
-      TestButtonHistoryBounded();
-      TestConcurrentButtonPublication();
-      TestZeroLegacyButtonsFallBack();
-      TestMatchingNativeButtonsKeepHistory();
-      TestFallbackSlowMotionDoubleClick();
-      TestRejectedNativeButtonsSurviveOverrun();
-      TestNativeAheadOfActionCache();
-      TestActionAheadOfNativeSample();
-      TestFallbackKeepsOriginalStallTimestamp();
-      TestSourceSwitchDoesNotReplayDeliveredClicks();
-      TestUncoveredNativeHistoryUsesActions();
-      TestStaleNativeSourceKeepsActionEdges();
-      TestFirstNativeSampleAfterActionPress();
-      TestSourceDuplicateDoesNotDelaySlowMotionTimer();
+      ButtonReplayTests.Run();
+      Pass();
+      ActionFrameCursorTests.Run();
+      Pass();
+      ActionEdgeHistoryTests.Run();
+      Pass();
       if (arguments.Length > 0 && arguments[0] == "--sampler-benchmark")
         SamplerBenchmark.Run();
       else if (arguments.Length > 0)
@@ -74,357 +65,6 @@ internal static class Program
     stop.Set();
     True(!wait.Until(System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency),
         "stop cancels a wait immediately");
-    Pass();
-  }
-
-  private static void TestZeroLegacyButtonsFallBack()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.Observe(200, SampledButton.Released);
-    history.ObserveLive(190, 210, 50, SampledButton.Held);
-    True(history.NativeRejected, "fresh all-zero legacy data cannot mask a real action press");
-    True(history.TryConsume(190, out var press) && !press.IsInitial && press.Pressed && press.Timestamp == 190,
-        "an older action timestamp is preserved instead of discarded or retimed");
-    history.Observe(220, SampledButton.Released);
-    True(history.Held && !history.TryConsume(220, out _), "rejected legacy data cannot fabricate a release");
-    history.ObserveLive(230, 240, 50, SampledButton.Released);
-    True(history.TryConsume(230, out var release) && !release.IsInitial && !release.Pressed,
-        "real release is delivered exactly once for jumping");
-    history.Reset();
-    True(!history.NativeRejected && history.Observe(300, SampledButton.Released),
-        "controller reconfiguration permits native polling again");
-    Pass();
-  }
-
-  private static void TestMatchingNativeButtonsKeepHistory()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.Observe(110, SampledButton.Held);
-    history.Observe(120, SampledButton.Released);
-    history.ObserveLive(120, 125, 50, SampledButton.Released);
-    True(!history.NativeRejected, "matching final state preserves background sampling");
-    True(history.TryConsume(100, out var baseline) && baseline.IsInitial, "baseline retained");
-    True(history.TryConsume(110, out var press) && press.Pressed, "short native press between frames retained");
-    True(history.TryConsume(120, out var release) && !release.Pressed, "short native release retained");
-    True(!history.TryConsume(200, out _), "live confirmation does not duplicate native events");
-    Pass();
-  }
-
-  private static void TestNativeAheadOfActionCache()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.Observe(110, SampledButton.Held);
-    history.ObserveLive(100, 115, 50, SampledButton.Released);
-    True(!history.NativeRejected, "an older released action agrees with the native state at its own time");
-    history.TryConsume(100, out _);
-    True(history.TryConsume(110, out var press) && press.Pressed, "newer worker press retained");
-    True(!history.TryConsume(120, out _) && history.Held, "stale action does not fabricate a release");
-    history.Observe(130, SampledButton.Released);
-    history.ObserveLive(115, 135, 50, SampledButton.Held);
-    True(!history.NativeRejected, "an older held action does not reject a newer native release");
-    True(history.TryConsume(130, out var release) && !release.Pressed, "real native release retained");
-    Pass();
-  }
-
-  private static void TestActionAheadOfNativeSample()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.ObserveLive(100, 100, 50, SampledButton.Released, 5);
-    history.ObserveLive(110, 112, 50, SampledButton.Held, 5);
-    True(!history.NativeRejected, "missing future native coverage is not a binding mismatch");
-    history.Observe(114, SampledButton.Held);
-    history.ObserveLive(110, 115, 50, SampledButton.Held, 5);
-    True(!history.NativeRejected, "sample quantization inside the declared tolerance is accepted");
-    history.TryConsume(100, out _);
-    True(history.TryConsume(114, out var press) && press.Timestamp == 114 && press.Pressed,
-        "quantization does not change the native sample time");
-    Pass();
-  }
-
-  private static void TestFallbackKeepsOriginalStallTimestamp()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.ObserveLive(100, 100, 50, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.Observe(1000, SampledButton.Released);
-    history.ObserveLive(200, 1010, 50, SampledButton.Held);
-    True(history.NativeRejected, "covered historical disagreement rejects zero-filled samples");
-    True(!history.TryConsume(199, out _), "action is not delivered before its real event time");
-    True(history.TryConsume(200, out var press) && press.Timestamp == 200 && press.Pressed,
-        "newer polls cannot push a recovered action to the end of a stall");
-    history.ObserveLive(300, 1020, 50, SampledButton.Released);
-    True(history.TryConsume(300, out var release) && release.Timestamp == 300 && !release.Pressed,
-        "fallback release retains its original time too");
-    Pass();
-  }
-
-  private static void TestSourceSwitchDoesNotReplayDeliveredClicks()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.ObserveLive(100, 100, 50, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.Observe(110, SampledButton.Held);
-    history.TryConsume(110, out _);
-    history.ObserveLive(110, 120, 50, SampledButton.Held);
-    history.Observe(130, SampledButton.Released);
-    history.Observe(200, SampledButton.Released);
-    history.ObserveLive(130, 210, 50, SampledButton.Released);
-    history.ObserveLive(190, 210, 50, SampledButton.Held);
-    True(history.NativeRejected, "later genuinely missing press selects action history");
-    var presses = 0;
-    while (history.TryConsume(220, out var edge))
-      if (!edge.IsInitial && edge.Pressed) presses++;
-    Equal(1, presses, "already delivered native press is not replayed after switching sources");
-    Pass();
-  }
-
-  private static void TestUncoveredNativeHistoryUsesActions()
-  {
-    var history = new ButtonHistory();
-    history.Observe(200, SampledButton.Released);
-    history.ObserveLive(100, 210, 50, SampledButton.Held);
-    True(!history.NativeRejected, "missing older coverage cannot prove a binding mismatch");
-    True(history.TryConsume(100, out var baseline) && baseline.IsInitial && history.Held,
-        "unvalidated native data cannot override the initial live action state");
-    True(!history.TryConsume(220, out _), "future unvalidated native baseline does not fabricate a release");
-    Pass();
-  }
-
-  private static void TestStaleNativeSourceKeepsActionEdges()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.ObserveLive(100, 100, 50, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.ObserveLive(150, 250, 50, SampledButton.Held);
-    True(!history.NativeRejected, "unavailable polling is not mistaken for a binding mismatch");
-    True(history.TryConsume(150, out var press) && press.Timestamp == 150 && press.Pressed,
-        "stale native source selects timestamped actions without moving their events");
-    history.ObserveLive(170, 260, 50, SampledButton.Released);
-    True(history.TryConsume(170, out var release) && release.Timestamp == 170 && !release.Pressed,
-        "stale-source release preserves the action timestamp");
-    Pass();
-  }
-
-  private static void TestFirstNativeSampleAfterActionPress()
-  {
-    var history = new ButtonHistory();
-    history.ObserveLive(100, 100, 50, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.ObserveLive(120, 120, 50, SampledButton.Held);
-    history.TryConsume(120, out _);
-    history.Observe(150, SampledButton.Released);
-    history.ObserveLive(120, 155, 50, SampledButton.Held);
-    True(!history.NativeRejected && history.Held, "uncorroborated first native sample cannot release a live press");
-    history.Observe(170, SampledButton.Released);
-    history.ObserveLive(160, 175, 50, SampledButton.Released);
-    True(history.TryConsume(170, out var release) && !release.IsInitial && !release.Pressed,
-        "switching to corroborated native data still delivers the jump-release command");
-    Pass();
-  }
-
-  private static void TestSourceDuplicateDoesNotDelaySlowMotionTimer()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.ObserveLive(100, 100, 50, SampledButton.Released);
-    history.TryConsume(100, out _);
-    history.Observe(110, SampledButton.Held);
-    history.TryConsume(110, out _);
-    history.ObserveLive(112, 120, 50, SampledButton.Held);
-    history.ObserveLive(112, 300, 50, SampledButton.Held);
-    Equal(long.MaxValue, history.NextTimestamp, "duplicate fallback press cannot block a due slow-motion timer");
-    True(!history.TryConsume(300, out _), "source switch does not invoke slow-motion twice for one held press");
-    Pass();
-  }
-
-  private static void TestFallbackSlowMotionDoubleClick()
-  {
-    var history = new ButtonHistory();
-    history.Observe(100, SampledButton.Released);
-    history.Observe(120, SampledButton.Released);
-    history.ObserveLive(110, 125, 50, SampledButton.Held);
-    history.ObserveLive(140, 145, 50, SampledButton.Released);
-    history.Observe(150, SampledButton.Released);
-    history.ObserveLive(160, 165, 50, SampledButton.Held);
-    history.ObserveLive(180, 185, 50, SampledButton.Released);
-    var replay = new SlowMotionReplayState(1000);
-    var presses = 0;
-    while (history.TryConsume(200, out var edge))
-      if (!edge.IsInitial && replay.Apply(edge) == SlowMotionReplayCommand.DecreaseTimeScale) presses++;
-    Equal(2, presses, "both slow-motion presses survive failed legacy polling");
-    Equal(430L, replay.PendingToggleTimestamp, "toggle delay follows the real action release");
-    Pass();
-  }
-
-  private static void TestRejectedNativeButtonsSurviveOverrun()
-  {
-    var history = new ButtonHistory();
-    history.Observe(1, SampledButton.Released);
-    history.Observe(3, SampledButton.Released);
-    history.ObserveLive(2, 3, 50, SampledButton.Held);
-    for (var i = 3; i <= 5000; i++)
-      history.ObserveLive(i, i, 50, i % 2 == 0 ? SampledButton.Held : SampledButton.Released);
-    True(history.NativeRejected, "queue limits do not restore a known-broken native source");
-    True(!history.Observe(6000, SampledButton.Released), "broken native samples stay rejected after overrun");
-    Pass();
-  }
-
-  private static void TestButtonHistoryInitialization()
-  {
-    var history = new ButtonHistory();
-    history.Observe(10, SampledButton.Held);
-    True(!history.Held && !history.TryConsume(9, out _), "initial held state is not applied before its timestamp");
-    True(history.TryConsume(10, out var baseline) && baseline.IsInitial && history.Held, "initial held state does not create a press action");
-    history.Observe(20, SampledButton.Released);
-    True(!history.TryConsume(19, out _), "release waits for the right tick");
-    True(history.TryConsume(20, out var release) && !release.IsInitial && !release.Pressed, "real release follows initial held state");
-    True(!history.TryConsume(20, out _), "edge delivered once");
-    Pass();
-  }
-
-  private static void TestButtonsAcrossStall()
-  {
-    var buffer = new PoseHistoryBuffer(128);
-    // No main-thread observations at all until the full 100 ms hitch has elapsed.
-    for (long time = 4000; time <= 104000; time += 4000)
-    {
-      buffer.Add(new PoseHistorySample
-      {
-        Timestamp = time,
-        Buttons = new SampledButtons
-        {
-          Timestamp = time, Generation = 1,
-          Jump = time >= 12000 && time < 44000 ? SampledButton.Held : SampledButton.Released,
-          SlowMotion = time == 16000 || time == 32000 ? SampledButton.Held : SampledButton.Released,
-        },
-      });
-    }
-    var jump = new ButtonHistory();
-    var slow = new ButtonHistory();
-    long cursor = 0;
-    while (buffer.TryReadNext(ref cursor, out var sample, out var lost))
-    {
-      True(!lost, "100 ms hitch retains every background sample");
-      jump.Observe(sample.Buttons.Timestamp, sample.Buttons.Jump);
-      slow.Observe(sample.Buttons.Timestamp, sample.Buttons.SlowMotion);
-    }
-    var releases = 0;
-    var presses = 0;
-    var replay = new SlowMotionReplayState(1000000);
-    for (long tick = 8333; tick <= 108329; tick += 8333)
-    {
-      while (jump.TryConsume(tick, out var edge))
-      {
-        True(edge.Timestamp <= tick, "jump is never delivered early");
-        if (!edge.IsInitial && !edge.Pressed)
-        {
-          releases++;
-          True(tick == 49998, "release goes to the first fixed tick after 44 ms");
-        }
-      }
-      if (tick >= 16666 && tick < 44000)
-        True(jump.Held, "intermediate physics ticks see held jump despite no rendered input updates");
-      while (slow.TryConsume(tick, out var edge))
-      {
-        if (edge.IsInitial) continue;
-        if (replay.Apply(edge) == SlowMotionReplayCommand.DecreaseTimeScale)
-          presses++;
-      }
-    }
-    Equal(1, releases, "short jump release survives stall");
-    Equal(2, presses, "two short slow-motion clicks survive stall");
-    True(replay.PendingToggleTimestamp == 286000, "slow-motion release timer uses captured time, not catch-up execution time");
-    True(replay.ConsumeToggleAt(285999) == SlowMotionReplayCommand.None, "toggle is not early");
-    True(replay.ConsumeToggleAt(286000) == SlowMotionReplayCommand.ToggleTimeScale, "toggle occurs on release timeline");
-    Pass();
-  }
-
-  private static void TestButtonResetAndFallback()
-  {
-    var history = new ButtonHistory();
-    history.Observe(10, SampledButton.Released);
-    history.Observe(20, SampledButton.Held);
-    history.Observe(20, SampledButton.Held); // Same edge also observed by the game.
-    history.Observe(19, SampledButton.Released); // Older action-cache update.
-    history.Observe(30, SampledButton.Unavailable);
-    True(history.IsFresh(25, 10), "unavailable sample does not fabricate a release");
-    True(!history.IsFresh(40, 10), "stale native input permits fallback");
-    history.Observe(40, SampledButton.Released);
-    var count = 0;
-    while (history.TryConsume(50, out _)) count++;
-    Equal(3, count, "native and fallback observations do not duplicate edges");
-    history.Observe(60, SampledButton.Held);
-    history.Reset();
-    True(!history.TryConsume(100, out _) && !history.Held, "scene/configuration reset discards stale edges");
-    history.Observe(110, SampledButton.Released);
-    True(history.TryConsume(110, out var baseline) && baseline.IsInitial, "new scene starts with a baseline, not a jump release");
-    Pass();
-  }
-
-  private static void TestButtonBufferOverrun()
-  {
-    var buffer = new PoseHistoryBuffer(4);
-    for (var i = 1; i <= 8; i++) buffer.Add(new PoseHistorySample { Timestamp = i });
-    long cursor = 0;
-    True(buffer.TryReadNext(ref cursor, out var sample, out var lost) && lost,
-        "overrun is reported to reset pending gameplay events");
-    True(sample.Timestamp == 5 && cursor == 5, "overrun resumes at the oldest retained sample");
-    True(buffer.TryReadNext(ref cursor, out sample, out lost) && !lost && sample.Timestamp == 6,
-        "subsequent samples remain ordered");
-    Pass();
-  }
-
-  private static void TestButtonHistoryBounded()
-  {
-    var history = new ButtonHistory();
-    for (var i = 1; i <= 5000; i++)
-      history.Observe(i, i % 2 == 0 ? SampledButton.Held : SampledButton.Released);
-    var count = 0;
-    while (history.TryConsume(5000, out _)) count++;
-    True(count <= 4096, "paused game cannot accumulate an unbounded button queue");
-    True(history.Held, "bounded history retains latest held state");
-    Pass();
-  }
-
-  private static void TestConcurrentButtonPublication()
-  {
-    var buffer = new PoseHistoryBuffer(128);
-    var writer = Task.Run(() =>
-    {
-      for (var i = 1; i <= 20000; i++)
-        buffer.Add(new PoseHistorySample
-        {
-          Timestamp = i,
-          Buttons = new SampledButtons
-          {
-            Timestamp = i, Generation = i,
-            Jump = i % 2 == 0 ? SampledButton.Held : SampledButton.Released,
-          },
-        });
-    });
-    long cursor = 0, previous = 0;
-    do
-    {
-      while (buffer.TryReadNext(ref cursor, out var sample, out _))
-      {
-        True(sample.Timestamp > previous, "concurrent button samples remain ordered");
-        True(sample.Buttons.Timestamp == sample.Timestamp && sample.Buttons.Generation == sample.Timestamp,
-            "pose and button fields are published together without torn reads");
-        True(sample.Buttons.Jump == (sample.Timestamp % 2 == 0 ? SampledButton.Held : SampledButton.Released),
-            "concurrent button state matches its timestamp");
-        previous = sample.Timestamp;
-      }
-    } while (!writer.IsCompleted || cursor < buffer.TotalWritten);
-    writer.GetAwaiter().GetResult();
-    True(previous == 20000, "reader reaches the final published button state");
     Pass();
   }
 
@@ -611,6 +251,71 @@ internal static class Program
          ), "head velocity window is available");
     Equal(0.8f, velocity, 0.0001f,
           "head velocity uses the complete 100 ms window");
+    Pass();
+  }
+
+  private static void TestInputStartupGrace()
+  {
+    var grace = new InputStartupGrace();
+    True(grace.IsActive, "new input playback starts in live mode");
+    True(!grace.ObserveFrame(0, false), "first frame establishes timing without counting as fast");
+    True(!grace.ObserveFrame(0.01, false), "one fast interval is insufficient");
+    True(!grace.ObserveFrame(0.02, false), "two fast intervals are insufficient");
+    True(grace.ObserveFrame(0.03, false), "three consecutive fast intervals enable replay");
+    True(!grace.IsActive, "grace period ends after stability");
+    True(!grace.ObserveFrame(50, true), "entering another load does not signal replay activation");
+    True(grace.IsActive, "new loading immediately returns an active replay to live inputs");
+    True(!grace.ObserveFrame(51, false), "a new load starts a fresh grace window");
+    grace.ObserveFrame(51.01, false);
+    grace.ObserveFrame(51.02, false);
+    True(grace.ObserveFrame(51.03, false), "replay resumes after the new load stabilizes");
+    Pass();
+
+    grace.Reset();
+    grace.ObserveFrame(0, false);
+    grace.ObserveFrame(0.01, false);
+    grace.ObserveFrame(0.08, false);
+    grace.ObserveFrame(0.09, false);
+    True(!grace.ObserveFrame(0.10, false), "slow interval resets consecutive frame count");
+    True(grace.ObserveFrame(0.11, false), "three fast intervals after a stall enable replay");
+    Pass();
+
+    grace.Reset();
+    grace.ObserveFrame(0, false);
+    grace.ObserveFrame(0.05, false);
+    grace.ObserveFrame(0.06, false);
+    True(!grace.ObserveFrame(0.07, false), "exactly 50 ms is not under the fast-frame threshold");
+    True(grace.ObserveFrame(0.08, false), "three strictly fast intervals enable replay");
+    Pass();
+
+    grace.Reset();
+    grace.ObserveFrame(0, false);
+    grace.ObserveFrame(0.8, false);
+    True(!grace.ObserveFrame(1.6, false), "unstable startup stays live before timeout");
+    True(grace.ObserveFrame(2, false), "two-second timeout enables replay without stability");
+    True(!grace.ObserveFrame(3, false), "activation is signaled only once");
+    Pass();
+
+    grace.Reset();
+    grace.ObserveFrame(0, false);
+    grace.ObserveFrame(0.01, false);
+    grace.ObserveFrame(0.02, false);
+    True(!grace.ObserveFrame(500, true), "active loader clears stability and timeout");
+    True(!grace.ObserveFrame(501, false), "loading duration does not consume grace timeout");
+    True(!grace.ObserveFrame(502.99, false), "timeout starts with first post-loading frame");
+    True(grace.ObserveFrame(503, false), "post-loading timeout remains bounded");
+    Pass();
+
+    // Startup history must never contribute accumulated catch-up debt.
+    var mapper = new FixedTimeMapper();
+    var timeline = new FixedTickTimeline(mapper);
+    mapper.ObserveFrame(1_000_000, 1f, 1f);
+    timeline.TryAdvance(1f, 0.01f, 1f, 1_000_000, true, false, out _, out _, out _);
+    timeline.Reset();
+    mapper.ObserveFrame(8_000_000, 3f, 1f);
+    True(timeline.TryAdvance(3f, 0.01f, 1f, 1_000_000, true, false,
+        out var target, out _, out _), "fresh timeline maps after slow loading");
+    Equal(8_000_000L, target, "activation uses current anchor instead of startup debt");
     Pass();
   }
 

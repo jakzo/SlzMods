@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using HarmonyLib;
 using MelonLoader;
@@ -41,28 +42,23 @@ internal sealed partial class SlottedWeaponFixedCatchUp {
       return;
     var allReceivers =
         UnityEngine.Object.FindObjectsOfType<HandWeaponSlotReciever>();
-    var count = 0;
-    for (var i = 0; i < allReceivers.Length; i++) {
-      if (allReceivers[i] &&
-          allReceivers[i].transform.IsChildOf(rig.gameWorldSkeletonRig.transform
-          ))
-        count++;
-    }
-    if (count == 0)
-      return;
-    _slots = new SlotAnchor[count];
-    for (int source = 0, target = 0; source < allReceivers.Length; source++) {
-      var receiver = allReceivers[source];
-      if (!receiver ||
+    var slots = new List<SlotAnchor>();
+    foreach (var receiver in allReceivers) {
+      // Head slots follow the animated skull, not the physics chest. Keeping
+      // them in torso catch-up pins worn items to stale head-to-chest offsets.
+      if (!receiver || (receiver.slotType & WeaponSlot.SlotType.HEAD) != 0 ||
           !receiver.transform.IsChildOf(rig.gameWorldSkeletonRig.transform))
         continue;
-      _slots[target++] = new SlotAnchor { Receiver = receiver };
+      slots.Add(new SlotAnchor { Receiver = receiver });
     }
+    if (slots.Count == 0)
+      return;
+    _slots = slots.ToArray();
     _rig = rig;
     _physicsChest = rig.physicsRig.m_chest;
 #if DEBUG
     MelonLogger.Msg(
-        "Fixed-tick weapon-slot catch-up found " + count + " body slots."
+        "Fixed-tick weapon-slot catch-up found " + _slots.Length + " body slots."
     );
 #endif
   }
@@ -120,7 +116,8 @@ internal sealed partial class SlottedWeaponFixedCatchUp {
       var expectedParent = receiver.enableUpdateVolume
           ? receiver.transform.parent
           : receiver.transform;
-      if (!hostTransform || hostTransform.parent != expectedParent) {
+      if (!hostTransform || hostTransform.parent != expectedParent ||
+          host.isAttached || host.isPulling) {
         Invalidate(slot);
         continue;
       }
@@ -185,8 +182,10 @@ internal sealed partial class SlottedWeaponFixedCatchUp {
   private static bool IsStillSlotted(SlotAnchor slot) {
     var receiver = slot.Receiver;
     var currentHost = receiver ? receiver.m_WeaponHost : null;
+    // Force-grab inventory glitches can leave a held weapon parented to its slot.
     return currentHost && currentHost.transform == slot.Host && slot.Host &&
-        slot.Host.parent == slot.Parent;
+        slot.Host.parent == slot.Parent && !currentHost.isAttached &&
+        !currentHost.isPulling;
   }
 
   private sealed class SlotAnchor {

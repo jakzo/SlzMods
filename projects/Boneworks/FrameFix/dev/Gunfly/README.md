@@ -12,9 +12,9 @@ Build from the repository root:
 dotnet build projects/Boneworks/FrameFix/GunflyBenchmarks.csproj -c Debug
 ```
 
-Output: BoneworksFrameFix/bin/Gunfly/Debug/BoneworksFrameFix.Gunfly.Debug.dll.
+Output: FrameFix/bin/Gunfly/Debug/BoneworksFrameFix.Gunfly.Debug.dll.
 This helper is intentionally separate from the MelonMod. A true mod-off run must
-not load FrameFix.dll or the nightly BoneworksFrameFix.dll at all. Loading this helper does not register
+not load FrameFix.dll at all. Loading this helper does not register
 a MelonMod or start a test. Neither Debug nor Release of the normal mod includes
 its sources. Building the helper as Release fails explicitly.
 Do not put the helper in Mods. MelonMCP loads it through reflection.
@@ -56,7 +56,7 @@ If native controller indices are invalid, run:
 
 Do this before loading the scene. It supplies the
 legacy role-hint fallback without overriding pose/action data. Cleanup preserves
-Harmony owner jakzo.boneworks.openvr-role-compatibility. SessionTools.Devices()
+Harmony owner framefix.openvr-role-compatibility. SessionTools.Devices()
 reports actual devices and cached controller indices.
 
 ## Scored matrix
@@ -206,6 +206,5 @@ dotnet run --project tests/GunflyTurning/ScheduleTests.csproj -c Release
 node --test tests/Gunfly*Analysis.test.mjs tests/GunflyExports.test.mjs
 ```
 
-Superseded Gunfly\* helper projects, numbered scratch snippets and strategy search
-forks were removed. Historical investigations and all recorded outputs remain.
-The separate pre-existing profiler/Runoff debug tools were not changed.
+The helper contains the reusable matrix and mod-on/off comparison runners.
+Generated recordings and analysis outputs are not release-package inputs.

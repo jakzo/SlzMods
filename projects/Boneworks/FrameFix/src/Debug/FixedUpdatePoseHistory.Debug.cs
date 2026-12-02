@@ -51,6 +51,25 @@ internal struct FixedPoseInputDiagnostic
 
 internal sealed partial class FixedUpdatePoseHistory
 {
+  private readonly ManualResetEvent _stop = new ManualResetEvent(false);
+  private Thread _thread;
+  private bool DebugStartSyntheticSampler() {
+    _lastSummaryTimestamp = Stopwatch.GetTimestamp();
+    if (_smoothnessTest == null) return false;
+    _stop.Reset();
+    _running = true;
+    _thread = new Thread(() => DebugSampleLoop()) { IsBackground = true, Name = "FrameFix synthetic pose test" };
+    _thread.Start();
+    return true;
+  }
+  private void DebugStopSampler() {
+    _stop.Set();
+    if (_thread != null && !_thread.Join(2000)) MelonLogger.Warning("Synthetic pose sampler did not stop within two seconds.");
+    _thread = null;
+    DebugSamplerStopped();
+  }
+  private void DebugNativeSamplerStats(NativeInputBackend.PoseStats stats) =>
+      Volatile.Write(ref _samplerNativeThreadId, unchecked((int)stats.ThreadId));
   private static void DebugReadRotation(ref TrackedPoseValue value, HmdMatrix34_t matrix,
       bool connected, int trackingResult)
   {
@@ -69,10 +88,11 @@ internal sealed partial class FixedUpdatePoseHistory
   }
 
   private static void DebugButtonHistoryLost() =>
-      MelonLogger.Warning("Input history overflowed; discarded queued button edges to avoid phantom jumps.");
+      MelonLogger.Msg("Input action coverage changed; reset queued button history.");
 
   private void DebugObserveButtons(SampledButtons buttons, bool jumpChanged, bool slowChanged)
   {
+    InputReplayCapture.Captured(buttons, jumpChanged, slowChanged);
     if (jumpChanged)
       _superJumpDiagnostics?.ObserveCapturedButton(buttons.Timestamp, buttons.Generation, true, buttons.Jump);
     if (slowChanged)
@@ -84,7 +104,7 @@ internal sealed partial class FixedUpdatePoseHistory
       ", jumpHand=" + (rig.isRightHanded ? "right" : "left") +
       ", jumpController=" + JumpButtonTiming.Controller(rig)?.controllerType +
       ", slowMotionController=" + SlowMotionButtonTiming.Controller(rig)?.controllerType +
-      ". Using shipped physical bindings, not custom SteamVR action remaps.");
+      ". Background sampling uses the game's SteamVR actions and custom bindings.");
 
   private void DebugAllowSyntheticUpdates(ref bool allowed)
   {
@@ -190,6 +210,30 @@ internal sealed partial class FixedUpdatePoseHistory
 
   private void DebugObserveFrame(long now)
   {
+    if (InputReplayCapture.IsActive) {
+      var jump = -1;
+      var slow = -1;
+      try {
+        var rig = _currentSteamRig;
+        var controller = JumpButtonTiming.Controller(rig);
+        if (JumpButtonTiming.UsesAButton(controller)) jump = controller.GetAButton() ? 1 : 0;
+        controller = SlowMotionButtonTiming.Controller(rig);
+        if (SlowMotionButtonTiming.IsSupported(controller)) slow = SlowMotionButtonTiming.IsPressed(controller) ? 1 : 0;
+      } catch { /* Startup controller caches may not exist yet. -1 means unknown. */ }
+      InputReplayCapture.Frame(new InputReplayCapture.FrameRow {
+        Observed = now, Frame = Time.frameCount, GameTime = Time.time,
+        FixedTime = Time.fixedTime, FixedDelta = Time.fixedDeltaTime,
+        Scale = Time.timeScale, RealDelta = Time.unscaledDeltaTime,
+        Loading = SceneLoader.loading, Grace = _startupGrace.IsActive,
+        Target = _current.TargetTimestamp, TargetAge = _current.TargetAgeTicks,
+        MaximumAge = _current.MaximumHistoryAgeTicks, Bracket = (int)_current.Status,
+        Available = _current.Status == PoseBracketStatus.Exact || _current.Status == PoseBracketStatus.Interpolated ||
+            _current.Status == PoseBracketStatus.Extrapolated,
+        HeadValid = _current.Head.IsValid, HeadApplied = _current.HeadApplied,
+        JumpProtection = _current.JumpProtectionActive,
+        PendingSlowToggle = _slowMotionReplay.PendingToggleTimestamp, Jump = jump, Slow = slow,
+      });
+    }
     if (_running && now - _lastSummaryTimestamp >=
         Stopwatch.Frequency * 5L)
     {
@@ -298,14 +342,19 @@ internal sealed partial class FixedUpdatePoseHistory
     _current.Status = status; _current.Amount = amount;
   }
 
-  private void DebugSlowMotionToggled() => _current.SlowMotionToggleDelivered = true;
-  private void DebugSlowMotionEdge(SlowMotionReplayCommand command)
+  private void DebugSlowMotionToggled(long timestamp) {
+    _current.SlowMotionToggleDelivered = true;
+    InputReplayCapture.Toggle(timestamp, _current.TargetTimestamp);
+  }
+  private void DebugSlowMotionEdge(SlowMotionReplayCommand command, long timestamp)
   {
+    InputReplayCapture.Slow(timestamp, _current.TargetTimestamp, command == SlowMotionReplayCommand.DecreaseTimeScale);
     if (command == SlowMotionReplayCommand.DecreaseTimeScale) _current.SlowMotionPressesDelivered++;
     else _current.SlowMotionReleasesDelivered++;
   }
   private void DebugJumpReleased(long timestamp)
   {
+    InputReplayCapture.Jump(timestamp, _current.TargetTimestamp);
     _current.JumpReleaseDelivered = true; _current.JumpReleaseTimestamp = timestamp;
   }
   private void DebugHeadApplied(Vector3 position, Quaternion rotation)
@@ -325,6 +374,7 @@ internal sealed partial class FixedUpdatePoseHistory
 
   private void DebugFinishFixedTick()
   {
+    InputReplayCapture.Fixed(_current.UnityFrame, _current.TargetTimestamp, _current.FixedJumpButtonHeld, _current.Available);
     if (_current.HeadApplied) _appliedTicks++;
     if (_superJumpDiagnostics != null)
     {

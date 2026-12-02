@@ -63,6 +63,10 @@ internal sealed class SlowMotionReplayState
 
   public void Reset() => PendingToggleTimestamp = 0;
 
+  public void AdoptPendingToggle(long deadline) {
+    if (PendingToggleTimestamp == 0) PendingToggleTimestamp = Math.Max(1, deadline);
+  }
+
   public SlowMotionReplayCommand Apply(TimedButtonEdge edge)
   {
     if (edge.Pressed)

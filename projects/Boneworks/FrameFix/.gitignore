@@ -1,2 +1,7 @@
 # Debug contains source files, not build output.
 !src/Debug/
+/dist/
+/bin/
+/obj/
+/native/bin/
+/native-input/

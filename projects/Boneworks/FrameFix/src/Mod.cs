@@ -16,6 +16,9 @@ public partial class Mod : MelonMod {
   private MelonPreferences_Entry<bool> _usePhysicsRateMenu;
   private MelonPreferences_Entry<int> _customPhysicsTickRate;
   private MelonPreferences_Entry<bool> _keepSlottedWeaponsWithPhysics;
+  private MelonPreferences_Entry<bool> _standardizeCutsceneSkips;
+  internal bool StandardizeCutsceneSkips =>
+      _standardizeCutsceneSkips?.Value ?? false;
   private FixedUpdatePoseHistory _fixedUpdatePoseHistory;
   private PerformanceHud _performanceHud;
   private PhysicsRateMenu _physicsRateMenu;
@@ -43,6 +46,11 @@ public partial class Mod : MelonMod {
         "ProtectGunFlyDuringFrameDrops", true,
         "Updates inventory weapons at physics rate instead of visual render rate",
         "The vanilla behavior of the game updates the position of glitched guns in inventory on visual render so during frame drops the physics update more frequently than the glitched gun position that is pushing the player during gun fly. This setting updates the inventory between physics ticks like what would happen at full framerate."
+    );
+    _standardizeCutsceneSkips = preferences.CreateEntry(
+        "StandardizeCutsceneSkips", true,
+        "Makes 1.6s the best possible cutscene time",
+        "Removes the need to wait for 100 rendered Updates. Skipping before playback starts or the fade in finishes still soft locks the scene."
     );
     _usePhysicsRateMenu = preferences.CreateEntry(
         "UsePhysicsRateMenu", true,
@@ -153,11 +161,7 @@ public partial class Mod : MelonMod {
   }
 
   private SlottedWeaponFixedCatchUp CreateSlotCatchUp() {
-    var enabled = _keepSlottedWeaponsWithPhysics.Value;
-#if DEBUG
-    DebugConfigureSlotCatchUp(ref enabled);
-#endif
-    return new SlottedWeaponFixedCatchUp(enabled);
+    return new SlottedWeaponFixedCatchUp(_keepSlottedWeaponsWithPhysics.Value);
   }
 
   public override void OnSceneWasInitialized(int buildIndex, string sceneName) {
@@ -179,6 +183,7 @@ public partial class Mod : MelonMod {
   }
 
   public override void OnUpdate() {
+    ActionInputCoordinator.UpdateHandoff();
     ApplyRuntimePreferenceChanges();
     _physicsRateMenu?.OnLateUpdate();
 #if DEBUG

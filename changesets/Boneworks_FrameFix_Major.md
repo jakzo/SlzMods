@@ -1,2 +1,0 @@
-- First release
-- Fixed bugs from prototype

@@ -1,3 +1,8 @@
+## 1.0.2
+
+- Fixed cases where background button capture could miss jump or slow-motion inputs when SteamVR reported inconsistent timestamps or new button states arrived during replay.
+
+
 ## 1.0.1
 
 - Fixed extra bobbing on night-vision goggles, crowns, and other headwear while keeping head tracking smooth during frame drops.

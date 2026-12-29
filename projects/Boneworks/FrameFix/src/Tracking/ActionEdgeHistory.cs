@@ -46,12 +46,12 @@ internal sealed class ActionEdgeHistory {
       if (!double.IsNaN(offset) && !double.IsInfinity(offset) && offset <= 0 &&
           offset >= -snapshot) {
         var eventTime = snapshot + (long)Math.Round(offset);
-        if (eventTime >= _lastEdge)
+        // A bad offset does not mean we lost a sample. Keep the observed
+        // transition at snapshot time if the date would reverse the sequence
+        // or tie the last edge (replay deduplicates equal timestamps).
+        if (eventTime > _lastEdge)
           timestamp = eventTime;
-        else
-          LoseCoverage();
-      } else
-        LoseCoverage();
+      }
     }
     if (_pending.Count == _capacity)
       LoseCoverage();

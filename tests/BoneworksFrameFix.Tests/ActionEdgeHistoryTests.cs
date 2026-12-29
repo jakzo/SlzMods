@@ -2,7 +2,46 @@ using System;
 using Sst.BoneworksFrameFix;
 
 internal static class ActionEdgeHistoryTests {
+  private static void ReplayWithUnreliableDates() {
+    // A full click between frames, followed by a second press that SteamVR
+    // dates to the same instant as the release. No live frame saw the tap.
+    foreach (var offset in new[] { 0.001f, -0.2f, float.NaN, -0.04f }) {
+      var journal = new ActionEdgeHistory();
+      var history = new ButtonHistory();
+      var data = new DigitalActionData { Active = 1 };
+      journal.Observe(data, 0, 1000, 1000);
+      data.State = 1;
+      journal.Observe(data, 0, 1040, 1000);
+      data.State = 0;
+      data.UpdateTime = offset;
+      journal.Observe(data, 0, 1080, 1000);
+      data.State = 1;
+      data.UpdateTime = -0.04f;
+      journal.Observe(data, 0, 1120, 1000);
+      while (journal.TryRead(out var sample, out var lost)) {
+        if (lost) history.Reset();
+        history.Observe(sample.Timestamp, sample.State);
+      }
+      var slow = new SlowMotionReplayState(1000);
+      Check(history.TryConsume(1000, out var edge) && edge.IsInitial,
+          "a bad date must not erase the baseline or pending tap");
+      Check(history.TryConsume(1040, out edge) && edge.Pressed && !edge.IsInitial &&
+          slow.Apply(edge) == SlowMotionReplayCommand.DecreaseTimeScale,
+          "retain the first slow-motion press");
+      Check(!history.TryConsume(1079, out _) &&
+          history.TryConsume(1080, out edge) && !edge.Pressed && !edge.IsInitial,
+          "deliver jump release at observation when its date is unreliable");
+      slow.Apply(edge);
+      Check(history.TryConsume(1120, out edge) && edge.Pressed &&
+          edge.Timestamp == 1120 &&
+          slow.Apply(edge) == SlowMotionReplayCommand.DecreaseTimeScale &&
+          slow.PendingToggleTimestamp == 0 && !history.TryConsume(1200, out _),
+          "equal dates cannot swallow the second press or leave a delayed toggle");
+    }
+  }
+
   public static void Run() {
+    ReplayWithUnreliableDates();
     var history = new ActionEdgeHistory();
     var data = new DigitalActionData { Active = 1 };
     history.Observe(data, 0, 1000, 1000);
@@ -38,15 +77,15 @@ internal static class ActionEdgeHistoryTests {
     Check(!history.TryRead(out _, out lost) && !lost, "coverage loss is reported once");
     data.State = 1; data.UpdateTime = -1;
     history.Observe(data, 0, 1300, 1000);
-    Check(history.TryRead(out edge, out lost) && lost && edge.Timestamp == 1300,
+    Check(history.TryRead(out edge, out lost) && !lost && edge.Timestamp == 1300,
         "backdated transition cannot silently reorder a button sequence");
     foreach (var offset in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 0.1f }) {
       data.State = (byte)(data.State == 0 ? 1 : 0);
       data.UpdateTime = offset;
       var now = history.LatestTimestamp + 100;
       history.Observe(data, 0, now, 1000);
-      Check(history.TryRead(out edge, out lost) && lost && edge.Timestamp == now,
-          "invalid native dates invalidate coverage instead of fabricating historical timing");
+      Check(history.TryRead(out edge, out lost) && !lost && edge.Timestamp == now,
+          "invalid native dates use observation time without dropping coverage");
     }
 
     var replay = new ButtonHistory();

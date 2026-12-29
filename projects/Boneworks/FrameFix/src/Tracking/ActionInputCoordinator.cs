@@ -166,7 +166,8 @@ internal sealed partial class ActionInputCoordinator : IDisposable {
   }
   public bool
   TryReadCoverage(ActionKey key, out SampledButton state, out long timestamp) {
-    Drain();
+    // Read the same batch as TryReadEdge. Draining again here can publish
+    // the final state of a new batch before its queued transitions.
     if (_lookup.TryGetValue(key, out var index) &&
         _histories.TryGetValue(index, out var history)) {
       state = history.State;

@@ -296,7 +296,17 @@ foreach (var file in Directory.GetFiles(
           part => part is "bin" or "obj" or "dist" or "native-input"
       ))
     continue;
-  CheckPrivacy(File.ReadAllBytes(file), relative);
+  var bytes = File.ReadAllBytes(file);
+  if (relative == "thunderstore/thunderstore.toml") {
+    // The public package namespace and repository URL identify the author.
+    // Continue checking descriptions, comments and all other fields.
+    var manifest = Encoding.UTF8.GetString(bytes)
+        .Replace($"namespace = \"{legacyAuthor}\"", "namespace = \"author\"")
+        .Replace($"websiteUrl = \"https://github.com/{legacyAuthor}/",
+                 "websiteUrl = \"https://github.com/author/");
+    bytes = Encoding.UTF8.GetBytes(manifest);
+  }
+  CheckPrivacy(bytes, relative);
 }
 CheckPrivacy(
     File.ReadAllBytes(Path.Combine(project, "bin/Release/FrameFix.dll")),

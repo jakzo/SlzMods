@@ -28,6 +28,8 @@ internal sealed partial class FixedUpdatePoseHistory {
   private readonly FixedTickTimeline _tickTimeline;
   private readonly InputStartupGrace _startupGrace = new InputStartupGrace();
   private CVRSystem _system;
+  private readonly HeadwearRenderPose _headwear = new HeadwearRenderPose();
+  private Il2CppStructArray<TrackedDevicePose_t> _extendedPoses;
   private volatile bool _running;
   private bool _startFailed;
   private NativeInputBackend _native;
@@ -121,8 +123,9 @@ internal sealed partial class FixedUpdatePoseHistory {
     }
     EnsureStarted();
     DrainHeadSamples();
-    if (_running && _system != null)
+    if (IsActive && _system != null && Mod.Instance.CaptureBackgroundButtons)
       _buttonSampler.Start();
+    _headwear.FindSlot();
     _timeMapper.ObserveFrame(now, Time.time, Time.timeScale);
     if (_startupGrace.ObserveFrame(now / (double)Stopwatch.Frequency, false))
       ResetInputPlayback();
@@ -132,6 +135,7 @@ internal sealed partial class FixedUpdatePoseHistory {
   }
 
   public void ResetScene() {
+    _headwear.Reset();
     ResetInputPlayback();
     _startupGrace.Reset();
 #if DEBUG
@@ -152,6 +156,7 @@ internal sealed partial class FixedUpdatePoseHistory {
   }
 
   public void Shutdown() {
+    _headwear.Reset();
     ReleaseSlowMotionOwnership();
     StopSampler();
 #if DEBUG
@@ -252,6 +257,7 @@ internal sealed partial class FixedUpdatePoseHistory {
   }
 
   private void PrepareFixedTick(SteamControllerRig rig) {
+    _headwear.BeginTick();
     DrainHeadSamples();
     _current = new CurrentFixedPose();
     _currentSteamRig = rig;
@@ -636,8 +642,69 @@ internal sealed partial class FixedUpdatePoseHistory {
   }
 
   private void BeforeController(RigController controller) {
-    if (_current.Available && controller && !_current.HeadApplied)
-      ApplyHead(_currentSteamRig);
+    var rig = _currentSteamRig;
+    if (!_enabled || !rig || !controller)
+      return;
+    RefreshControllerIndex(rig, controller);
+    if (_current.Available && !_current.HeadApplied)
+      ApplyHead(rig);
+  }
+
+  [HarmonyPatch(typeof(Camera), "FireOnPreCull")]
+  private static class HeadwearPreCull {
+    [HarmonyPrefix]
+    private static void Prefix(Camera __0) {
+      if (_instance != null && _instance.IsActive)
+        _instance._headwear.BeforeRender(__0);
+    }
+  }
+
+  [HarmonyPatch(typeof(Camera), "FireOnPostRender")]
+  private static class HeadwearPostRender {
+    [HarmonyPrefix]
+    private static void Prefix(Camera __0) =>
+        _instance?._headwear.AfterRender(__0);
+  }
+
+  private void RefreshControllerIndex(
+      SteamControllerRig rig, RigController controller
+  ) {
+    var role = (ETrackedControllerRole)controller.handedness;
+    if (role != ETrackedControllerRole.LeftHand &&
+        role != ETrackedControllerRole.RightHand)
+      return;
+    var system = _system ?? OpenVR.System;
+    if (system == null)
+      return;
+    // The game resolves the role only when deviceIndex is invalid. A reconnect
+    // can leave the old device connected but reporting an unrelated pose.
+    var index = system.GetTrackedDeviceIndexForControllerRole(role);
+    var poses = rig.poses;
+    if (poses == null)
+      return;
+    if (index < OpenVR.k_unMaxTrackedDeviceCount && index >= poses.Length) {
+      // SteamControllerRig requests only ten entries. Keep every pose the
+      // game sampled (including its predicted HMD) and fill the missing tail.
+      if (_extendedPoses == null)
+        _extendedPoses = new Il2CppStructArray<TrackedDevicePose_t>(
+            OpenVR.k_unMaxTrackedDeviceCount
+        );
+      system.GetDeviceToAbsoluteTrackingPose(
+          ETrackingUniverseOrigin.TrackingUniverseStanding,
+          0.014f + Time.fixedDeltaTime * 2f, _extendedPoses
+      );
+      for (var i = 0; i < poses.Length; ++i)
+        _extendedPoses[i] = poses[i];
+      rig.poses = _extendedPoses;
+    }
+    if (controller.deviceIndex != index) {
+#if DEBUG
+      MelonLogger.Msg(
+          $"SteamVR {role} device changed from {controller.deviceIndex} to {index}."
+      );
+#endif
+      controller.deviceIndex = index;
+    }
   }
 
   private void ApplyHead(SteamControllerRig rig) {
@@ -653,9 +720,9 @@ internal sealed partial class FixedUpdatePoseHistory {
     if (poses != null && poses.Length > 0 && target && _current.Head.IsValid) {
       var live = ReadPose(poses, 0);
       if (live.IsValid) {
-        ApplyCalibratedPosition(
-            live, _current.Head, target.localPosition, out var position
-        );
+        var predicted = target.localPosition;
+        ApplyCalibratedPosition(live, _current.Head, predicted, out var position);
+        _headwear.RecordOffset(target.parent, predicted - position);
         target.localPosition = position;
         _current.HeadApplied = true;
 #if DEBUG

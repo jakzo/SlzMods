@@ -5,6 +5,8 @@ namespace Sst.BoneworksFrameFix;
 public partial class Mod : MelonMod {
   public static Mod Instance { get; private set; }
   private MelonPreferences_Entry<bool> _enableFixedUpdatePoseHistory;
+  private MelonPreferences_Entry<bool> _captureBackgroundButtons;
+  internal bool CaptureBackgroundButtons => _captureBackgroundButtons.Value;
   private MelonPreferences_Entry<int> _poseHistorySampleRate;
   private MelonPreferences_Entry<int> _poseHistoryInterpolationDelayTicks;
   private MelonPreferences_Entry<float> _poseHistoryCatchUpSpeed;
@@ -66,6 +68,10 @@ public partial class Mod : MelonMod {
     var advanced = MelonPreferences.CreateCategory(
         BuildInfo.NAME + "Advanced", BuildInfo.NAME + " - Advanced"
     );
+    _captureBackgroundButtons = advanced.CreateEntry(
+        "CaptureBackgroundButtons", true, "Capture buttons between frames",
+        "Disable to leave SteamVR action refresh and finger tracking entirely to the game. Short jump and slow-motion taps during stalls may be missed."
+    );
     _poseHistorySampleRate = advanced.CreateEntry(
         "TrackingSamplesPerSecond", 250, "Tracking samples per second",
         "How often the SmoothTrackingDuringFrameDrops setting checks inputs in the background. Higher values use slightly more CPU. The allowed range is 1 to 1000 Hz. You should ensure this is higher than your physics and refresh rates."
@@ -107,7 +113,7 @@ public partial class Mod : MelonMod {
     SlottedWeaponCatchUp = CreateSlotCatchUp();
     Watch(SettingsChange.Physics, _usePhysicsRateMenu, _customPhysicsTickRate);
     Watch(
-        SettingsChange.Tracking, _enableFixedUpdatePoseHistory,
+        SettingsChange.Tracking, _enableFixedUpdatePoseHistory, _captureBackgroundButtons,
         _poseHistorySampleRate, _poseHistoryInterpolationDelayTicks,
         _poseHistoryCatchUpSpeed, _poseHistoryCatchUpHistorySeconds,
         _protectRisingHeadFromPoseCatchUp, _jumpRiseSpeedThreshold,

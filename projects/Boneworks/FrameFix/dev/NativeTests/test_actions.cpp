@@ -50,6 +50,9 @@ template<class T> static T hook(uint32_t slot) {
   check(FrameFixActionHook(slot, &original, &replacement) == 1 && *original != nullptr, "native hook binding");
   return reinterpret_cast<T>(replacement);
 }
+static DWORD WINAPI otherRefresh(void* active) {
+  return hook<decltype(&refresh)>(4)(static_cast<ActionSet*>(active), 32, 1);
+}
 int main() {
   void* table[17]{};
   table[4] = reinterpret_cast<void*>(&refresh); table[5] = reinterpret_cast<void*>(&getDigital);
@@ -156,5 +159,15 @@ int main() {
   check(FrameFixReleaseActions() == 1, "stopped unpinned configuration can be released");
   digitalError = analogError = 0;
   check(FrameFixPrepareActions(table, descriptors, 2, skeletons, 1) == 1, "configuration can be recreated after detachment");
+  FrameFixEnableActions(1);
+  update(active, 32, 1);
+  auto thread = CreateThread(nullptr, 0, otherRefresh, active, 0, nullptr);
+  check(thread && WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0, "unexpected OpenVR refresh completed");
+  CloseHandle(thread);
+  readBones(4, 0, 0, data, 31);
+  check(data[0] == static_cast<uint8_t>(generation), "unexpected refresh cannot freeze the previous hand pose");
+  FrameFixReadActionSamples(samples, 0, &stats);
+  check(!stats.enabled && !stats.pinned && !stats.primed, "unexpected refresh returns ownership to OpenVR");
+  check(FrameFixReleaseActions() == 1, "unexpected refresh requires no further main-thread updates");
   puts("Native action snapshot, history, handoff and skeletal checks passed.");
 }

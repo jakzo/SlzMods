@@ -65,7 +65,17 @@ internal sealed class BackgroundButtonSampler : IDisposable {
     Reset();
     _jump = jump;
     _slowMotion = slow;
-    TrackBindings();
+    try {
+      TrackBindings();
+    } catch (Exception exception) {
+      // Controller initialization and binding reloads can change source
+      // handles after discovery. Never abort the game's input update.
+      _failed = true;
+      Dispose();
+      MelonLogger.Warning(
+          "Using game button history after a binding change: " + exception.Message
+      );
+    }
     _configured = true;
     return true;
   }

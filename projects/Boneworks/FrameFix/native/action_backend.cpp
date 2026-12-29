@@ -113,9 +113,11 @@ int32_t __stdcall updateHook(ActionSet* active, uint32_t size, uint32_t count) {
   auto result = reinterpret_cast<Update>(originals[4])(active, size, count);
   auto timestamp = before + (now() - before) / 2;
   if (GetCurrentThreadId() != mainThread) {
-    // An unexpected native caller cannot silently advance our frozen boundary.
-    stats.enabled = 0; stats.error = 4; // InvalidParam.
-    workerUpdated = true;
+    // Another caller advanced OpenVR. It may now own all refreshes, so
+    // waiting for a main-thread update can pin a stale hand pose forever.
+    stats.enabled = stats.primed = stats.pinned = 0;
+    stats.error = 4; // InvalidParam.
+    workerUpdated = false;
     return result;
   }
   ++stats.gameGeneration;

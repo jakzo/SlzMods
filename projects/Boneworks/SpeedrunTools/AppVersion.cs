@@ -1,5 +1,5 @@
 namespace Sst {
 static class AppVersion {
-  public const string Value = "2.6.0";
+  public const string Value = "2.6.1";
 }
 }
